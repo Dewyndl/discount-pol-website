@@ -1,0 +1,10 @@
+.project-history.json
+.opencode/
+AGENT.md
+AGENTS.md
+PLAN.md
+Plan.md
+plan.md
+*.tmp
+*.temp
+.DS_Store
