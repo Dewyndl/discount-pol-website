@@ -1,3 +1,10 @@
+import { HomePage } from './pages/HomePage';
+import { matchRoute } from './router';
+
 export function App() {
-  return <main className="app-shell">Дисконт напольных покрытий</main>;
+  const route = matchRoute();
+
+  if (route.name === 'home') return <HomePage />;
+
+  return <HomePage />;
 }
