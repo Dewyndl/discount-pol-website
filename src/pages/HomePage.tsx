@@ -2,35 +2,35 @@ import { MapPin, Mail, Clock } from 'lucide-react';
 
 import { ProductCard } from '../components/ProductCard';
 import { PublicLayout } from '../components/PublicLayout';
-import { publishedCategories } from '../data/categories';
-import { getFeaturedProducts } from '../data/products';
-import { contactSettings, homePageSettings } from '../data/settings';
 import type { Product } from '../types';
-
-const featuredProducts = getFeaturedProducts();
-const selectedProducts = homePageSettings.selectedProductIds
-  .map((id) => featuredProducts.find((product) => product.id === id))
-  .filter((product): product is Product => Boolean(product));
-const carouselProducts = selectedProducts.length ? selectedProducts : featuredProducts;
+import { useAppState } from '../state/AppStateContext';
 
 export function HomePage() {
+  const {
+    state: { contacts, home },
+    selectors: { featuredProducts, publishedCategories },
+  } = useAppState();
+  const selectedProducts = home.selectedProductIds
+    .map((id) => featuredProducts.find((product) => product.id === id))
+    .filter((product): product is Product => Boolean(product));
+  const carouselProducts = selectedProducts.length ? selectedProducts : featuredProducts;
   const marqueeProducts = [...carouselProducts, ...carouselProducts];
 
   return (
     <PublicLayout className="home-page">
       <section className="home-hero" aria-label="Главный баннер">
-        <img className="home-hero__image" src={homePageSettings.heroImage} alt={homePageSettings.heroImageAlt} />
-        <div className="home-hero__overlay" style={{ background: homePageSettings.heroOverlay }} />
+        <img className="home-hero__image" src={home.heroImage} alt={home.heroImageAlt} />
+        <div className="home-hero__overlay" style={{ background: home.heroOverlay }} />
         <div className="public-layout__container home-hero__content">
           <span className="home-page__eyebrow">Складские остатки · розница и опт</span>
-          <h1>{homePageSettings.heroTitle}</h1>
-          <p>{homePageSettings.heroSubtitle}</p>
+          <h1>{home.heroTitle}</h1>
+          <p>{home.heroSubtitle}</p>
           <div className="home-hero__actions">
             <a className="home-page__button home-page__button--primary" href="#featured-products">
               Смотреть распродажу
             </a>
-            <a className="home-page__button home-page__button--ghost" href={contactSettings.phoneLink}>
-              {contactSettings.phoneText}
+            <a className="home-page__button home-page__button--ghost" href={contacts.phoneLink}>
+              {contacts.phoneText}
             </a>
           </div>
         </div>
@@ -39,7 +39,7 @@ export function HomePage() {
       <section className="public-layout__container home-section home-categories" aria-labelledby="home-categories-title">
         <div className="home-section__header">
           <span className="home-page__eyebrow">Каталог</span>
-          <h2 id="home-categories-title">{homePageSettings.categoryBlockTitle}</h2>
+          <h2 id="home-categories-title">{home.categoryBlockTitle}</h2>
           <p>Подберите покрытие под задачу: от практичного линолеума до керамогранита ограниченными партиями.</p>
         </div>
 
@@ -57,11 +57,11 @@ export function HomePage() {
         </div>
       </section>
 
-      {homePageSettings.carouselEnabled && carouselProducts.length > 0 && (
+      {home.carouselEnabled && carouselProducts.length > 0 && (
         <section className="home-section home-products" id="featured-products" aria-labelledby="home-products-title">
           <div className="public-layout__container home-section__header home-products__header">
             <span className="home-page__eyebrow">В наличии сегодня</span>
-            <h2 id="home-products-title">{homePageSettings.carouselTitle}</h2>
+            <h2 id="home-products-title">{home.carouselTitle}</h2>
             <p>Автоматическая витрина популярных позиций: цены, остатки и быстрые контакты для заказа.</p>
           </div>
 
@@ -84,26 +84,26 @@ export function HomePage() {
           </div>
 
           <div className="home-contacts__details" aria-label="Контактная информация">
-            <a href={contactSettings.phoneLink}>{contactSettings.phoneText}</a>
-            <a href={contactSettings.whatsappLink} target="_blank" rel="noreferrer">
-              {contactSettings.whatsappText}
+            <a href={contacts.phoneLink}>{contacts.phoneText}</a>
+            <a href={contacts.whatsappLink} target="_blank" rel="noreferrer">
+              {contacts.whatsappText}
             </a>
-            <a href={contactSettings.telegramLink} target="_blank" rel="noreferrer">
-              {contactSettings.telegramText}
+            <a href={contacts.telegramLink} target="_blank" rel="noreferrer">
+              {contacts.telegramText}
             </a>
-            {contactSettings.email && (
-              <a href={`mailto:${contactSettings.email}`}>
+            {contacts.email && (
+              <a href={`mailto:${contacts.email}`}>
                 <Mail aria-hidden="true" size={18} />
-                {contactSettings.email}
+                {contacts.email}
               </a>
             )}
             <span>
               <MapPin aria-hidden="true" size={18} />
-              {contactSettings.address}
+              {contacts.address}
             </span>
             <span>
               <Clock aria-hidden="true" size={18} />
-              {contactSettings.workingHours}
+              {contacts.workingHours}
             </span>
           </div>
         </div>

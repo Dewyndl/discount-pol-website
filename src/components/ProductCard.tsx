@@ -1,6 +1,5 @@
 import type { Product } from '../types';
-import { getBadgesByIds } from '../data/badges';
-import { getCategoryById } from '../data/categories';
+import { useAppState } from '../state/AppStateContext';
 import { BadgeStack } from './BadgeStack';
 import { ContactLinks } from './ContactLinks';
 import { PriceBlock } from './PriceBlock';
@@ -12,6 +11,9 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, href, className = '' }: ProductCardProps) {
+  const {
+    selectors: { getBadgesByIds, getCategoryById },
+  } = useAppState();
   const image = [...product.images].sort((left, right) => left.sortOrder - right.sortOrder)[0];
   const category = getCategoryById(product.categoryId);
   const badges = getBadgesByIds(product.badgeIds);

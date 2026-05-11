@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
-import { defaultAdminState, loadAdminState, saveAdminState, type AdminState } from '../state/adminStore';
+import type { AdminState } from '../state/adminStore';
+import { useAppState } from '../state/AppStateContext';
 import type { Badge, Category, ContactSettings, HomePageSettings, PriceUnit, Product, SiteSettings } from '../types';
 
 type Tab = 'products' | 'categories' | 'badges' | 'contacts' | 'home' | 'site';
@@ -234,21 +235,20 @@ function EmptyState({ title }: { title: string }) {
 }
 
 export function AdminPage() {
+  const { state, setState, save, reset } = useAppState();
   const [isLoggedIn, setIsLoggedIn] = useState(() => sessionStorage.getItem(adminSessionKey) === 'true');
   const [activeTab, setActiveTab] = useState<Tab>('products');
-  const [state, setState] = useState<AdminState>(() => loadAdminState());
   const [saveMessage, setSaveMessage] = useState('Изменения сохраняются автоматически');
 
   useEffect(() => {
-    saveAdminState(state);
+    save();
     setSaveMessage(`Сохранено: ${new Date().toLocaleTimeString('ru-RU')}`);
-  }, [state]);
+  }, [save, state]);
 
   if (!isLoggedIn) return <LoginGate onLogin={() => setIsLoggedIn(true)} />;
 
   function resetState() {
-    setState(defaultAdminState);
-    saveAdminState(defaultAdminState);
+    reset();
   }
 
   return (

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { contactSettings, siteSettings } from '../data/settings';
+import { useAppState } from '../state/AppStateContext';
 import { ContactLinks } from './ContactLinks';
 import { TopBar } from './TopBar';
 
@@ -10,6 +10,10 @@ interface PublicLayoutProps {
 }
 
 export function PublicLayout({ children, className = '' }: PublicLayoutProps) {
+  const {
+    state: { contacts, site },
+  } = useAppState();
+
   return (
     <div className={`public-layout ${className}`.trim()}>
       <TopBar />
@@ -17,9 +21,9 @@ export function PublicLayout({ children, className = '' }: PublicLayoutProps) {
       <footer className="public-layout__footer">
         <div className="public-layout__container public-layout__footer-inner">
           <div>
-            <strong className="public-layout__footer-brand">{siteSettings.siteTitle}</strong>
-            <p className="public-layout__footer-text">{contactSettings.address}</p>
-            <p className="public-layout__footer-text">{contactSettings.workingHours}</p>
+            <strong className="public-layout__footer-brand">{site.siteTitle}</strong>
+            <p className="public-layout__footer-text">{contacts.address}</p>
+            <p className="public-layout__footer-text">{contacts.workingHours}</p>
           </div>
           <ContactLinks compact className="public-layout__footer-contacts" />
         </div>

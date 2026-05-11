@@ -1,6 +1,6 @@
 import { MessageCircle, Phone, Send } from 'lucide-react';
 
-import { contactSettings } from '../data/settings';
+import { useAppState } from '../state/AppStateContext';
 import { buildProductContactText } from '../utils/format';
 
 interface ContactLinksProps {
@@ -10,23 +10,26 @@ interface ContactLinksProps {
 }
 
 export function ContactLinks({ productName, compact = false, className = '' }: ContactLinksProps) {
+  const {
+    state: { contacts },
+  } = useAppState();
   const contactText = productName ? buildProductContactText(productName) : undefined;
-  const whatsappHref = contactText ? `${contactSettings.whatsappLink}?text=${contactText}` : contactSettings.whatsappLink;
-  const telegramHref = contactText ? `${contactSettings.telegramLink}?text=${contactText}` : contactSettings.telegramLink;
+  const whatsappHref = contactText ? `${contacts.whatsappLink}?text=${contactText}` : contacts.whatsappLink;
+  const telegramHref = contactText ? `${contacts.telegramLink}?text=${contactText}` : contacts.telegramLink;
 
   return (
     <div className={`contact-links ${compact ? 'contact-links--compact' : ''} ${className}`.trim()}>
-      <a className="contact-links__item contact-links__item--phone" href={contactSettings.phoneLink}>
+      <a className="contact-links__item contact-links__item--phone" href={contacts.phoneLink}>
         <Phone aria-hidden="true" size={18} />
-        <span>{compact ? 'Позвонить' : contactSettings.phoneText}</span>
+        <span>{compact ? 'Позвонить' : contacts.phoneText}</span>
       </a>
       <a className="contact-links__item contact-links__item--whatsapp" href={whatsappHref} target="_blank" rel="noreferrer">
         <MessageCircle aria-hidden="true" size={18} />
-        <span>{contactSettings.whatsappText}</span>
+        <span>{contacts.whatsappText}</span>
       </a>
       <a className="contact-links__item contact-links__item--telegram" href={telegramHref} target="_blank" rel="noreferrer">
         <Send aria-hidden="true" size={18} />
-        <span>{contactSettings.telegramText}</span>
+        <span>{contacts.telegramText}</span>
       </a>
     </div>
   );

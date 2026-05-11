@@ -5,10 +5,8 @@ import { ContactLinks } from '../components/ContactLinks';
 import { PriceBlock } from '../components/PriceBlock';
 import { ProductCard } from '../components/ProductCard';
 import { PublicLayout } from '../components/PublicLayout';
-import { getBadgesByIds } from '../data/badges';
-import { getCategoryById, getCategoryBySlug } from '../data/categories';
-import { getProductBySlug, getProductsByCategory } from '../data/products';
 import { productPath } from '../router';
+import { useAppState } from '../state/AppStateContext';
 import { formatMoney, formatPrice, pluralizePackages } from '../utils/format';
 
 interface ProductPageProps {
@@ -17,6 +15,9 @@ interface ProductPageProps {
 }
 
 export function ProductPage({ categorySlug, productSlug }: ProductPageProps) {
+  const {
+    selectors: { getBadgesByIds, getCategoryById, getCategoryBySlug, getProductBySlug, getProductsByCategory },
+  } = useAppState();
   const [activeImageId, setActiveImageId] = useState<string>();
   const [area, setArea] = useState('');
 

@@ -1,6 +1,6 @@
 import { Clock, MapPin } from 'lucide-react';
 
-import { contactSettings, siteSettings } from '../data/settings';
+import { useAppState } from '../state/AppStateContext';
 import { ContactLinks } from './ContactLinks';
 
 interface TopBarProps {
@@ -8,22 +8,27 @@ interface TopBarProps {
   className?: string;
 }
 
-export function TopBar({ title = siteSettings.siteTitle, className = '' }: TopBarProps) {
+export function TopBar({ title, className = '' }: TopBarProps) {
+  const {
+    state: { contacts, site },
+  } = useAppState();
+  const brandTitle = title ?? site.siteTitle;
+
   return (
     <header className={`top-bar ${className}`.trim()}>
       <div className="top-bar__inner public-layout__container">
-        <a className="top-bar__brand" href="/" aria-label={`${title}: на главную`}>
-          {siteSettings.logo ? <img className="top-bar__logo" src={siteSettings.logo} alt={title} /> : <span>{title}</span>}
+        <a className="top-bar__brand" href="/" aria-label={`${brandTitle}: на главную`}>
+          {site.logo ? <img className="top-bar__logo" src={site.logo} alt={brandTitle} /> : <span>{brandTitle}</span>}
         </a>
 
         <div className="top-bar__meta" aria-label="Контактная информация">
           <span className="top-bar__meta-item">
             <MapPin aria-hidden="true" size={16} />
-            {contactSettings.address}
+            {contacts.address}
           </span>
           <span className="top-bar__meta-item">
             <Clock aria-hidden="true" size={16} />
-            {contactSettings.workingHours}
+            {contacts.workingHours}
           </span>
         </div>
 

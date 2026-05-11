@@ -2,18 +2,12 @@ import { useMemo, useState } from 'react';
 
 import { ProductCard } from '../components/ProductCard';
 import { PublicLayout } from '../components/PublicLayout';
-import { badges } from '../data/badges';
-import { getCategoryById, publishedCategories } from '../data/categories';
-import { filterProducts, type ProductSort } from '../data/products';
 import { productPath } from '../router';
+import { useAppState, type ProductSort } from '../state/AppStateContext';
 
 interface CatalogPageProps {
   categorySlug?: string;
 }
-
-const activeBadges = badges
-  .filter((badge) => badge.isActive)
-  .sort((left, right) => left.sortOrder - right.sortOrder);
 
 const sortOptions: Array<{ value: ProductSort; label: string }> = [
   { value: 'newest', label: 'Сначала новые' },
@@ -23,6 +17,9 @@ const sortOptions: Array<{ value: ProductSort; label: string }> = [
 ];
 
 export function CatalogPage({ categorySlug }: CatalogPageProps) {
+  const {
+    selectors: { activeBadges, filterProducts, getCategoryById, publishedCategories },
+  } = useAppState();
   const [search, setSearch] = useState('');
   const [badgeId, setBadgeId] = useState('');
   const [sort, setSort] = useState<ProductSort>('newest');
@@ -36,7 +33,7 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
         search,
         sort,
       }),
-    [badgeId, currentCategory?.id, search, sort],
+    [badgeId, currentCategory?.id, filterProducts, search, sort],
   );
 
   const title = currentCategory?.name ?? 'Каталог товаров';

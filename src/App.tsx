@@ -4,19 +4,22 @@ import { CatalogPage } from './pages/CatalogPage';
 import { matchRoute } from './router';
 import { ProductPage } from './pages/ProductPage';
 import { SeoTextPage } from './pages/SeoTextPage';
+import { AppStateProvider } from './state/AppStateContext';
 
 export function App() {
   const route = matchRoute();
 
-  if (route.name === 'home') return <HomePage />;
-  if (route.name === 'admin') return <AdminPage />;
-  if (route.name === 'robots') return <SeoTextPage type="robots" />;
-  if (route.name === 'sitemap') return <SeoTextPage type="sitemap" />;
-  if (route.name === 'catalog') return <CatalogPage />;
-  if (route.name === 'category') return <CatalogPage categorySlug={route.params.categorySlug} />;
+  let page = <HomePage />;
+
+  if (route.name === 'home') page = <HomePage />;
+  if (route.name === 'admin') page = <AdminPage />;
+  if (route.name === 'robots') page = <SeoTextPage type="robots" />;
+  if (route.name === 'sitemap') page = <SeoTextPage type="sitemap" />;
+  if (route.name === 'catalog') page = <CatalogPage />;
+  if (route.name === 'category') page = <CatalogPage categorySlug={route.params.categorySlug} />;
   if (route.name === 'product') {
-    return <ProductPage categorySlug={route.params.categorySlug} productSlug={route.params.productSlug} />;
+    page = <ProductPage categorySlug={route.params.categorySlug} productSlug={route.params.productSlug} />;
   }
 
-  return <HomePage />;
+  return <AppStateProvider>{page}</AppStateProvider>;
 }
