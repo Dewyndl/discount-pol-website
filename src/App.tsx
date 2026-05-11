@@ -5,11 +5,12 @@ import { matchRoute } from './router';
 import { ProductPage } from './pages/ProductPage';
 import { SeoTextPage } from './pages/SeoTextPage';
 import { AppStateProvider } from './state/AppStateContext';
+import { NotFoundPage } from './pages/NotFoundPage';
 
 export function App() {
   const route = matchRoute();
 
-  let page = <HomePage />;
+  let page = <NotFoundPage />;
 
   if (route.name === 'home') page = <HomePage />;
   if (route.name === 'admin') page = <AdminPage />;

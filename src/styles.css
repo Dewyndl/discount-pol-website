@@ -18,6 +18,46 @@ body {
   white-space: pre-wrap;
 }
 
+.not-found-page__card {
+  margin-top: 72px;
+  border: 1px dashed #d8d4ce;
+  border-radius: 34px;
+  padding: clamp(34px, 7vw, 78px);
+  background: #fff;
+  text-align: center;
+}
+
+.not-found-page__card h1 {
+  max-width: 760px;
+  margin: 0 auto;
+  color: #151515;
+  font-size: clamp(38px, 6vw, 70px);
+  line-height: 1;
+  letter-spacing: -0.055em;
+}
+
+.not-found-page__card p:not(.home-page__eyebrow) {
+  max-width: 620px;
+  margin: 18px auto 0;
+  color: #5e5a54;
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+.not-found-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.not-found-page__ghost {
+  border: 1px solid #d8d4ce;
+  color: #151515;
+  background: #fff;
+}
+
 button,
 input,
 select,
