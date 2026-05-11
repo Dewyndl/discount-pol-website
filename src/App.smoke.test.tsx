@@ -1,0 +1,22 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import { App } from './App';
+
+describe('App smoke', () => {
+  it('renders the discount catalog home page', () => {
+    window.history.pushState({}, '', '/');
+    render(<App />);
+
+    expect(screen.getAllByText(/Дисконт напольных покрытий/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Категории покрытий/i)).toBeInTheDocument();
+  });
+
+  it('renders catalog route with filters', () => {
+    window.history.pushState({}, '', '/catalog/');
+    render(<App />);
+
+    expect(screen.getByRole('heading', { name: /Каталог/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Поиск/i)).toBeInTheDocument();
+  });
+});
