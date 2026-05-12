@@ -16,8 +16,13 @@ export function PublicLayout({ children, className = '' }: PublicLayoutProps) {
 
   return (
     <div className={`public-layout ${className}`.trim()}>
+      <a className="skip-link" href="#main-content">
+        Перейти к содержимому
+      </a>
       <TopBar />
-      <main className="public-layout__main">{children}</main>
+      <main id="main-content" className="public-layout__main" tabIndex={-1}>
+        {children}
+      </main>
       <footer className="public-layout__footer">
         <div className="public-layout__container public-layout__footer-inner">
           <div>
