@@ -29,6 +29,14 @@ function splitList(value: string) {
     .filter(Boolean);
 }
 
+function slugify(value: string) {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9а-яё]+/gi, '-')
+    .replace(/^-+|-+$/g, '') || `item-${Date.now()}`;
+}
+
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="admin-field">
@@ -83,11 +91,42 @@ function ProductsTab({ state, setState }: { state: AdminState; setState: (state:
     setState({ ...state, products: state.products.map((item) => (item.id === product.id ? { ...item, ...patch } : item)) });
   }
 
+  function addProduct() {
+    const id = `product-${Date.now()}`;
+    const nextProduct: Product = {
+      id,
+      name: 'Новая позиция',
+      slug: slugify(id),
+      categoryId: state.categories[0]?.id ?? 'linoleum',
+      shortDescription: 'Краткое описание товара',
+      description: 'Подробное описание позиции для карточки товара.',
+      retailPrice: 0,
+      priceUnit: 'м2',
+      characteristics: {},
+      badgeIds: [],
+      images: [],
+      isPublished: false,
+      isFeatured: false,
+      createdAt: new Date().toISOString(),
+    };
+
+    setState({ ...state, products: [nextProduct, ...state.products] });
+    setSelectedId(id);
+  }
+
+  function removeProduct() {
+    if (!product) return;
+    setState({ ...state, products: state.products.filter((item) => item.id !== product.id) });
+  }
+
   if (!product) return <EmptyState title="Товаров пока нет" />;
 
   return (
     <section className="admin-grid admin-grid--editor">
       <aside className="admin-list">
+        <button className="admin-list__create" onClick={addProduct} type="button">
+          + Добавить товар
+        </button>
         {state.products.map((item) => (
           <button className={item.id === product.id ? 'is-selected' : ''} key={item.id} onClick={() => setSelectedId(item.id)} type="button">
             <strong>{item.name}</strong>
@@ -96,6 +135,9 @@ function ProductsTab({ state, setState }: { state: AdminState; setState: (state:
         ))}
       </aside>
       <div className="admin-card admin-form-grid">
+        <div className="admin-form-grid__full admin-inline-actions">
+          <button className="admin-button" onClick={removeProduct} type="button">Удалить товар</button>
+        </div>
         <Field label="Название">
           <input value={product.name} onChange={(event) => patchProduct({ name: event.target.value })} />
         </Field>

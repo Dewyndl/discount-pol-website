@@ -231,6 +231,24 @@ textarea {
   box-shadow: inset 0 0 0 1px #ff7a1a;
 }
 
+.admin-list__create {
+  justify-content: center;
+  border-style: dashed !important;
+  background: #fff7ef !important;
+  color: #151515 !important;
+}
+
+.admin-form-grid__full {
+  grid-column: 1 / -1;
+}
+
+.admin-inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
 .admin-list span {
   color: #77736d;
   font-size: 13px;
