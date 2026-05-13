@@ -29,6 +29,14 @@ function splitList(value: string) {
     .filter(Boolean);
 }
 
+function parseCharacteristics(value: string) {
+  return value.split('\n').reduce<Record<string, string>>((result, row) => {
+    const [key, ...rest] = row.split(':');
+    if (key?.trim() && rest.length) result[key.trim()] = rest.join(':').trim();
+    return result;
+  }, {});
+}
+
 function slugify(value: string) {
   return value
     .toLowerCase()
@@ -165,6 +173,30 @@ function ProductsTab({ state, setState }: { state: AdminState; setState: (state:
         </Field>
         <Field label="Бейджи (id через запятую)">
           <input value={product.badgeIds.join(', ')} onChange={(event) => patchProduct({ badgeIds: splitList(event.target.value) })} />
+        </Field>
+        <Field label="Главное изображение URL">
+          <input
+            value={product.images[0]?.url ?? ''}
+            onChange={(event) => {
+              const current = product.images[0] ?? { id: `${product.id}-image`, alt: product.name, sortOrder: 10 };
+              patchProduct({ images: [{ ...current, url: event.target.value }] });
+            }}
+          />
+        </Field>
+        <Field label="Alt изображения">
+          <input
+            value={product.images[0]?.alt ?? product.name}
+            onChange={(event) => {
+              const current = product.images[0] ?? { id: `${product.id}-image`, url: '', sortOrder: 10 };
+              patchProduct({ images: [{ ...current, alt: event.target.value }] });
+            }}
+          />
+        </Field>
+        <Field label="м² в упаковке">
+          <input type="number" step="0.001" value={product.squareMetersPerPackage ?? ''} onChange={(event) => patchProduct({ squareMetersPerPackage: event.target.value ? asNumber(event.target.value) : undefined })} />
+        </Field>
+        <Field label="Характеристики (ключ: значение)">
+          <textarea value={Object.entries(product.characteristics).map(([key, value]) => `${key}: ${value}`).join('\n')} onChange={(event) => patchProduct({ characteristics: parseCharacteristics(event.target.value) })} />
         </Field>
         <Field label="Краткое описание">
           <textarea value={product.shortDescription} onChange={(event) => patchProduct({ shortDescription: event.target.value })} />
