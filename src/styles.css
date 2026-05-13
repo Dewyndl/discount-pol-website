@@ -881,7 +881,7 @@ textarea {
 
 .catalog-controls {
   display: grid;
-  grid-template-columns: minmax(240px, 1fr) minmax(180px, 240px) minmax(180px, 260px);
+  grid-template-columns: minmax(240px, 1fr) minmax(160px, 220px) minmax(140px, 180px) minmax(180px, 240px);
   gap: 14px;
   margin-top: 22px;
   border: 1px solid #e5e2dd;

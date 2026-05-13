@@ -23,6 +23,7 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
   const [search, setSearch] = useState('');
   const [badgeId, setBadgeId] = useState('');
   const [sort, setSort] = useState<ProductSort>('newest');
+  const [maxPrice, setMaxPrice] = useState('');
 
   const currentCategory = categorySlug ? publishedCategories.find((category) => category.slug === categorySlug) : undefined;
   const filteredProducts = useMemo(
@@ -31,9 +32,10 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
         categoryId: currentCategory?.id,
         badgeId: badgeId || undefined,
         search,
+        maxPrice: maxPrice ? Number(maxPrice) : undefined,
         sort,
       }),
-    [badgeId, currentCategory?.id, filterProducts, search, sort],
+    [badgeId, currentCategory?.id, filterProducts, maxPrice, search, sort],
   );
 
   const title = currentCategory?.name ?? 'Каталог товаров';
@@ -90,6 +92,11 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
           </label>
 
           <label className="catalog-controls__field">
+            <span>Цена до</span>
+            <input type="number" placeholder="Например 1500" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} />
+          </label>
+
+          <label className="catalog-controls__field">
             <span>Сортировка</span>
             <select value={sort} onChange={(event) => setSort(event.target.value as ProductSort)}>
               {sortOptions.map((option) => (
@@ -122,6 +129,7 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
               onClick={() => {
                 setSearch('');
                 setBadgeId('');
+                setMaxPrice('');
                 setSort('newest');
               }}
             >
