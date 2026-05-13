@@ -234,8 +234,32 @@ function BadgesTab({ state, setState }: { state: AdminState; setState: (state: A
     setState({ ...state, badges: state.badges.map((item) => (item.id === id ? { ...item, ...patch } : item)) });
   }
 
+  function addBadge() {
+    const id = `badge-${Date.now()}`;
+    const nextBadge: Badge = {
+      id,
+      text: 'Новый бейдж',
+      textColor: '#FFFFFF',
+      backgroundColor: '#F47A1F',
+      isActive: true,
+      sortOrder: state.badges.length * 10 + 10,
+    };
+    setState({ ...state, badges: [...state.badges, nextBadge] });
+  }
+
+  function removeBadge(id: string) {
+    setState({
+      ...state,
+      badges: state.badges.filter((badge) => badge.id !== id),
+      products: state.products.map((product) => ({ ...product, badgeIds: product.badgeIds.filter((badgeId) => badgeId !== id) })),
+    });
+  }
+
   return (
     <section className="admin-stack">
+      <div className="admin-inline-actions">
+        <button className="admin-button admin-button--primary" onClick={addBadge} type="button">Добавить бейдж</button>
+      </div>
       {state.badges.map((badge) => (
         <article className="admin-card admin-row-editor admin-row-editor--badge" key={badge.id}>
           <span className="admin-badge-preview" style={{ backgroundColor: badge.backgroundColor, color: badge.textColor }}>{badge.text}</span>
@@ -244,6 +268,7 @@ function BadgesTab({ state, setState }: { state: AdminState; setState: (state: A
           <Field label="Текст цвет"><input type="color" value={badge.textColor} onChange={(event) => patchBadge(badge.id, { textColor: event.target.value })} /></Field>
           <Field label="Порядок"><input type="number" value={badge.sortOrder} onChange={(event) => patchBadge(badge.id, { sortOrder: asNumber(event.target.value) })} /></Field>
           <Field label="Активен"><input type="checkbox" checked={badge.isActive} onChange={(event) => patchBadge(badge.id, { isActive: event.target.checked })} /></Field>
+          <button className="admin-button" onClick={() => removeBadge(badge.id)} type="button">Удалить</button>
         </article>
       ))}
     </section>
