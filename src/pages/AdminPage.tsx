@@ -251,6 +251,9 @@ function CategoriesTab({ state, setState }: { state: AdminState; setState: (stat
         <article className="admin-card admin-row-editor" key={category.id}>
           <Field label="Название"><input value={category.name} onChange={(event) => patchCategory(category.id, { name: event.target.value })} /></Field>
           <Field label="Slug"><input value={category.slug} onChange={(event) => patchCategory(category.id, { slug: event.target.value })} /></Field>
+          <Field label="Изображение URL"><input value={category.image ?? ''} onChange={(event) => patchCategory(category.id, { image: event.target.value })} /></Field>
+          <Field label="SEO title"><input value={category.seoTitle ?? ''} onChange={(event) => patchCategory(category.id, { seoTitle: event.target.value })} /></Field>
+          <Field label="SEO description"><textarea value={category.seoDescription ?? ''} onChange={(event) => patchCategory(category.id, { seoDescription: event.target.value })} /></Field>
           <Field label="Порядок"><input type="number" value={category.sortOrder} onChange={(event) => patchCategory(category.id, { sortOrder: asNumber(event.target.value) })} /></Field>
           <Field label="Опубликована"><input type="checkbox" checked={category.isPublished} onChange={(event) => patchCategory(category.id, { isPublished: event.target.checked })} /></Field>
           <Field label="Описание"><textarea value={category.description} onChange={(event) => patchCategory(category.id, { description: event.target.value })} /></Field>
