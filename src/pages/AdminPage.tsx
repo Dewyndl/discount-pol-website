@@ -188,8 +188,33 @@ function CategoriesTab({ state, setState }: { state: AdminState; setState: (stat
     setState({ ...state, categories: state.categories.map((item) => (item.id === id ? { ...item, ...patch } : item)) });
   }
 
+  function addCategory() {
+    const id = `category-${Date.now()}`;
+    const nextCategory: Category = {
+      id,
+      name: 'Новая категория',
+      slug: slugify(id),
+      description: 'Описание новой категории',
+      isPublished: false,
+      sortOrder: state.categories.length * 10 + 10,
+    };
+    setState({ ...state, categories: [...state.categories, nextCategory] });
+  }
+
+  function removeCategory(id: string) {
+    const fallback = state.categories.find((category) => category.id !== id)?.id;
+    setState({
+      ...state,
+      categories: state.categories.filter((category) => category.id !== id),
+      products: state.products.map((product) => (product.categoryId === id && fallback ? { ...product, categoryId: fallback } : product)),
+    });
+  }
+
   return (
     <section className="admin-stack">
+      <div className="admin-inline-actions">
+        <button className="admin-button admin-button--primary" onClick={addCategory} type="button">Добавить категорию</button>
+      </div>
       {state.categories.map((category) => (
         <article className="admin-card admin-row-editor" key={category.id}>
           <Field label="Название"><input value={category.name} onChange={(event) => patchCategory(category.id, { name: event.target.value })} /></Field>
@@ -197,6 +222,7 @@ function CategoriesTab({ state, setState }: { state: AdminState; setState: (stat
           <Field label="Порядок"><input type="number" value={category.sortOrder} onChange={(event) => patchCategory(category.id, { sortOrder: asNumber(event.target.value) })} /></Field>
           <Field label="Опубликована"><input type="checkbox" checked={category.isPublished} onChange={(event) => patchCategory(category.id, { isPublished: event.target.checked })} /></Field>
           <Field label="Описание"><textarea value={category.description} onChange={(event) => patchCategory(category.id, { description: event.target.value })} /></Field>
+          <button className="admin-button" onClick={() => removeCategory(category.id)} type="button">Удалить</button>
         </article>
       ))}
     </section>
