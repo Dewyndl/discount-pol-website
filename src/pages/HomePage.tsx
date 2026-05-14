@@ -1,13 +1,15 @@
+import { useEffect } from 'react';
 import { MapPin, Mail, Clock } from 'lucide-react';
 
 import { ProductCard } from '../components/ProductCard';
 import { PublicLayout } from '../components/PublicLayout';
 import type { Product } from '../types';
 import { useAppState } from '../state/AppStateContext';
+import { applySeo } from '../utils/seo';
 
 export function HomePage() {
   const {
-    state: { contacts, home },
+    state: { contacts, home, site },
     selectors: { featuredProducts, publishedCategories },
   } = useAppState();
   const selectedProducts = home.selectedProductIds
@@ -15,6 +17,10 @@ export function HomePage() {
     .filter((product): product is Product => Boolean(product));
   const carouselProducts = selectedProducts.length ? selectedProducts : featuredProducts;
   const marqueeProducts = [...carouselProducts, ...carouselProducts];
+
+  useEffect(() => {
+    applySeo(site.defaultSeoTitle, site.defaultSeoDescription);
+  }, [site.defaultSeoDescription, site.defaultSeoTitle]);
 
   return (
     <PublicLayout className="home-page">

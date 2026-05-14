@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { BadgeStack } from '../components/BadgeStack';
 import { ContactLinks } from '../components/ContactLinks';
@@ -8,6 +8,7 @@ import { PublicLayout } from '../components/PublicLayout';
 import { productPath } from '../router';
 import { useAppState } from '../state/AppStateContext';
 import { formatMoney, formatPrice, pluralizePackages } from '../utils/format';
+import { applySeo } from '../utils/seo';
 
 interface ProductPageProps {
   categorySlug: string;
@@ -36,6 +37,10 @@ export function ProductPage({ categorySlug, productSlug }: ProductPageProps) {
   const packageCount = hasPackageCalculator && requestedArea > 0 ? Math.ceil(requestedArea / product!.squareMetersPerPackage!) : 0;
   const calculatedArea = packageCount && product?.squareMetersPerPackage ? packageCount * product.squareMetersPerPackage : 0;
   const calculatedPrice = calculatedArea * (product?.retailPrice ?? 0);
+
+  useEffect(() => {
+    if (product) applySeo(`${product.name} — Discount Pol`, product.description || product.shortDescription);
+  }, [product]);
 
   if (!isValidRoute || !product || !productCategory) {
     return (

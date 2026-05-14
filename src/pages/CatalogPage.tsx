@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { ProductCard } from '../components/ProductCard';
 import { PublicLayout } from '../components/PublicLayout';
 import { productPath } from '../router';
 import { useAppState, type ProductSort } from '../state/AppStateContext';
+import { applySeo } from '../utils/seo';
 
 interface CatalogPageProps {
   categorySlug?: string;
@@ -41,6 +42,10 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
   const title = currentCategory?.name ?? 'Каталог товаров';
   const description =
     currentCategory?.description ?? 'Актуальные складские остатки напольных покрытий, плитки и расходных материалов по скидочным ценам.';
+
+  useEffect(() => {
+    applySeo(currentCategory?.seoTitle ?? `${title} — Discount Pol`, currentCategory?.seoDescription ?? description);
+  }, [currentCategory?.seoDescription, currentCategory?.seoTitle, description, title]);
 
   return (
     <PublicLayout className="catalog-page">
