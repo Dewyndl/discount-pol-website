@@ -45,7 +45,10 @@ export const products: Product[] = [
     stock: 'В наличии 57 упаковок',
     characteristics: { бренд: 'Quick-Step', класс: '32', толщина: '8 мм', фаска: '4V', упаковка: '1,835 м²' },
     badgeIds: ['sale', 'bulk'],
-    images: [{ id: 'img-3', url: 'https://images.unsplash.com/photo-1600121848594-d8644e57abab?auto=format&fit=crop&w=900&q=80', alt: 'Ламинат Quick-Step Impressive Дуб натуральный', sortOrder: 10 }],
+    images: [
+      { id: 'img-3', url: 'https://images.unsplash.com/photo-1600121848594-d8644e57abab?auto=format&fit=crop&w=900&q=80', alt: 'Ламинат Quick-Step Impressive Дуб натуральный', sortOrder: 10 },
+      { id: 'img-3-room', url: 'https://images.unsplash.com/photo-1600607687644-c7171b42498f?auto=format&fit=crop&w=900&q=80', alt: 'Ламинат Quick-Step в интерьере', sortOrder: 20 },
+    ],
     isPublished: true,
     isFeatured: true,
     createdAt: '2026-05-18T09:00:00.000Z',
@@ -83,7 +86,10 @@ export const products: Product[] = [
     stock: 'В наличии 24 упаковки',
     characteristics: { бренд: 'Alpine Floor', тип: 'SPC', толщина: '4 мм', 'защитный слой': '0,3 мм', упаковка: '2,245 м²' },
     badgeIds: ['new', 'hit'],
-    images: [{ id: 'img-5', url: 'https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=900&q=80', alt: 'SPC Alpine Floor Grand Sequoia', sortOrder: 10 }],
+    images: [
+      { id: 'img-5', url: 'https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=900&q=80', alt: 'SPC Alpine Floor Grand Sequoia', sortOrder: 10 },
+      { id: 'img-5-detail', url: 'https://images.unsplash.com/photo-1600573472592-401b489a3cdc?auto=format&fit=crop&w=900&q=80', alt: 'Деталь SPC покрытия Alpine Floor', sortOrder: 20 },
+    ],
     isPublished: true,
     isFeatured: true,
     createdAt: '2026-05-25T09:00:00.000Z',
