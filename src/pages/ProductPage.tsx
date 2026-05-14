@@ -37,6 +37,7 @@ export function ProductPage({ categorySlug, productSlug }: ProductPageProps) {
   const packageCount = hasPackageCalculator && requestedArea > 0 ? Math.ceil(requestedArea / product!.squareMetersPerPackage!) : 0;
   const calculatedArea = packageCount && product?.squareMetersPerPackage ? packageCount * product.squareMetersPerPackage : 0;
   const calculatedPrice = calculatedArea * (product?.retailPrice ?? 0);
+  const calculatedWholesalePrice = product?.wholesalePrice ? calculatedArea * product.wholesalePrice : undefined;
 
   useEffect(() => {
     if (product) applySeo(`${product.name} — Discount Pol`, product.description || product.shortDescription);
@@ -150,6 +151,7 @@ export function ProductPage({ categorySlug, productSlug }: ProductPageProps) {
                   </strong>
                   <span>{calculatedArea.toLocaleString('ru-RU', { maximumFractionDigits: 3 })} м² к покупке</span>
                   <span>{formatMoney(Math.round(calculatedPrice))} по розничной цене</span>
+                  {calculatedWholesalePrice && <span>{formatMoney(Math.round(calculatedWholesalePrice))} по оптовой цене</span>}
                 </>
               ) : (
                 <>
