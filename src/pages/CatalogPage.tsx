@@ -5,6 +5,7 @@ import { PublicLayout } from '../components/PublicLayout';
 import { productPath } from '../router';
 import { useAppState, type ProductSort } from '../state/AppStateContext';
 import { applySeo } from '../utils/seo';
+import { NotFoundPage } from './NotFoundPage';
 
 interface CatalogPageProps {
   categorySlug?: string;
@@ -27,6 +28,9 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
   const [maxPrice, setMaxPrice] = useState('');
 
   const currentCategory = categorySlug ? publishedCategories.find((category) => category.slug === categorySlug) : undefined;
+
+  if (categorySlug && !currentCategory) return <NotFoundPage />;
+
   const filteredProducts = useMemo(
     () =>
       filterProducts({
