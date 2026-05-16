@@ -10,10 +10,10 @@ import { applySeo } from '../utils/seo';
 export function HomePage() {
   const {
     state: { contacts, home, site },
-    selectors: { featuredProducts, publishedCategories },
+    selectors: { publishedProducts, featuredProducts, publishedCategories },
   } = useAppState();
   const selectedProducts = home.selectedProductIds
-    .map((id) => featuredProducts.find((product) => product.id === id))
+    .map((id) => publishedProducts.find((product) => product.id === id))
     .filter((product): product is Product => Boolean(product));
   const carouselProducts = selectedProducts.length ? selectedProducts : featuredProducts;
   const marqueeProducts = [...carouselProducts, ...carouselProducts];

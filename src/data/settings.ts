@@ -16,7 +16,12 @@ export const homePageSettings: HomePageSettings = {
   carouselTitle: 'Актуальные распродажи',
   carouselEnabled: true,
   categoryBlockTitle: 'Категории покрытий',
-  selectedProductIds: ['linoleum-sprint-pro', 'spc-oak-click', 'laminate-nordic', 'porcelain-loft'],
+  selectedProductIds: [
+    'linoleum-tarkett-force-canasta-3',
+    'laminate-quick-step-impressive-oak-natural',
+    'spc-alpine-floor-grand-sequoia',
+    'porcelain-italon-charme-deluxe-calacatta',
+  ],
 };
 
 export const contactSettings: ContactSettings = {
