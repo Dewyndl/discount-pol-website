@@ -36,7 +36,7 @@ export function TopBar({ title, className = '' }: TopBarProps) {
         </a>
 
         <button
-          className="top-bar__menu-button"
+          className={`top-bar__menu-button ${isMenuOpen ? 'top-bar__menu-button--open' : ''}`}
           type="button"
           aria-label={isMenuOpen ? 'Закрыть меню' : 'Открыть меню'}
           aria-controls="site-navigation"
