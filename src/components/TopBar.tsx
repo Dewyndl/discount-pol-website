@@ -13,6 +13,7 @@ export function TopBar({ title, className = '' }: TopBarProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const {
     state: { contacts, site },
+    selectors: { publishedCategories },
   } = useAppState();
   const brandTitle = title ?? site.siteTitle;
 
@@ -55,6 +56,14 @@ export function TopBar({ title, className = '' }: TopBarProps) {
           </a>
           <a href="/catalog" onClick={() => setIsMenuOpen(false)}>
             Каталог
+          </a>
+          {publishedCategories.map((category) => (
+            <a href={`/catalog/${category.slug}/`} key={category.id} onClick={() => setIsMenuOpen(false)}>
+              {category.name}
+            </a>
+          ))}
+          <a href="#contacts" onClick={() => setIsMenuOpen(false)}>
+            Контакты
           </a>
         </nav>
 

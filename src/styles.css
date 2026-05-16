@@ -421,6 +421,7 @@ textarea {
 .top-bar__nav {
   display: flex;
   justify-content: center;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
