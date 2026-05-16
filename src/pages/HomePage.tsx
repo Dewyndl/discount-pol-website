@@ -51,7 +51,7 @@ export function HomePage() {
 
         <div className="home-categories__grid">
           {publishedCategories.map((category) => (
-            <a className="home-category-card" href={`#${category.slug}`} key={category.id}>
+            <a className="home-category-card" href={`/catalog/${category.slug}/`} key={category.id}>
               {category.image && <img className="home-category-card__image" src={category.image} alt="" loading="lazy" />}
               <span className="home-category-card__shade" />
               <span className="home-category-card__content">
