@@ -22,7 +22,7 @@ export function ProductCard({ product, href, className = '' }: ProductCardProps)
     <article className={`product-card ${className}`.trim()}>
       <a className="product-card__media" href={href ?? `#${product.slug}`} aria-label={product.name}>
         {image ? <img className="product-card__image" src={image.url} alt={image.alt} loading="lazy" /> : <div className="product-card__placeholder" />}
-        <BadgeStack badges={badges} className="product-card__badges" />
+        <BadgeStack badges={badges} limit={3} className="product-card__badges" />
       </a>
 
       <div className="product-card__body">
