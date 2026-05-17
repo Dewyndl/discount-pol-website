@@ -21,6 +21,7 @@ export function ProductPage({ categorySlug, productSlug }: ProductPageProps) {
   } = useAppState();
   const [activeImageId, setActiveImageId] = useState<string>();
   const [area, setArea] = useState('');
+  const [packages, setPackages] = useState('');
 
   const routeCategory = getCategoryBySlug(categorySlug);
   const product = getProductBySlug(productSlug);
@@ -33,8 +34,9 @@ export function ProductPage({ categorySlug, productSlug }: ProductPageProps) {
   const relatedProducts = product ? getProductsByCategory(product.categoryId).filter((item) => item.id !== product.id).slice(0, 3) : [];
 
   const requestedArea = Number(area.replace(',', '.'));
+  const requestedPackages = Math.max(0, Math.floor(Number(packages.replace(',', '.')) || 0));
   const hasPackageCalculator = Boolean(product?.squareMetersPerPackage);
-  const packageCount = hasPackageCalculator && requestedArea > 0 ? Math.ceil(requestedArea / product!.squareMetersPerPackage!) : 0;
+  const packageCount = requestedPackages || (hasPackageCalculator && requestedArea > 0 ? Math.ceil(requestedArea / product!.squareMetersPerPackage!) : 0);
   const calculatedArea = packageCount && product?.squareMetersPerPackage ? packageCount * product.squareMetersPerPackage : 0;
   const calculatedPrice = calculatedArea * (product?.retailPrice ?? 0);
   const calculatedWholesalePrice = product?.wholesalePrice ? calculatedArea * product.wholesalePrice : undefined;
@@ -133,11 +135,16 @@ export function ProductPage({ categorySlug, productSlug }: ProductPageProps) {
             <span className="home-page__eyebrow">Калькулятор</span>
             <h2 id="product-calculator-title">Расчет упаковок</h2>
             <p>
-              Введите нужную площадь — посчитаем минимальное количество упаковок по {product.squareMetersPerPackage!.toLocaleString('ru-RU')} м².
+              Введите количество упаковок или нужную площадь — посчитаем метраж и стоимость по {product.squareMetersPerPackage!.toLocaleString('ru-RU')} м².
             </p>
           </div>
 
           <div className="product-calculator__card">
+            <label className="product-calculator__field">
+              <span>Количество упаковок</span>
+              <input inputMode="numeric" value={packages} onChange={(event) => setPackages(event.target.value)} placeholder="Например, 5" />
+            </label>
+
             <label className="product-calculator__field">
               <span>Площадь, м²</span>
               <input inputMode="decimal" value={area} onChange={(event) => setArea(event.target.value)} placeholder="Например, 24" />
