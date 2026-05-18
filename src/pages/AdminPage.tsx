@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useMemo, useState } from 'react';
 import type { AdminState } from '../state/adminStore';
 import { useAppState } from '../state/AppStateContext';
 import type { Badge, Category, ContactSettings, HomePageSettings, PriceUnit, Product, SiteSettings } from '../types';
+import { downloadAdminState } from '../utils/exportState';
 
 type Tab = 'products' | 'categories' | 'badges' | 'contacts' | 'home' | 'site';
 
@@ -389,6 +390,7 @@ export function AdminPage() {
         </div>
         <div className="admin-actions">
           <a className="admin-button" href="/">На сайт</a>
+          <button className="admin-button" onClick={() => downloadAdminState(state)} type="button">Экспорт JSON</button>
           <button className="admin-button" onClick={resetState} type="button">Сбросить</button>
           <button className="admin-button" onClick={() => { sessionStorage.removeItem(adminSessionKey); setIsLoggedIn(false); }} type="button">Выйти</button>
         </div>
