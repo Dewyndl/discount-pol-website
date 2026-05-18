@@ -24,7 +24,7 @@ describe('App smoke', () => {
     window.history.pushState({}, '', '/catalog/laminate/quick-step-impressive-oak-natural/');
     render(<App />);
 
-    expect(screen.getByRole('heading', { name: /Quick-Step Impressive/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /Quick-Step Impressive/i })).toBeInTheDocument();
     expect(screen.getByText(/Расчет упаковок/i)).toBeInTheDocument();
   });
 });
