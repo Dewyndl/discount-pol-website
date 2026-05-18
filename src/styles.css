@@ -249,6 +249,14 @@ textarea {
   gap: 10px;
 }
 
+.admin-upload-button input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .admin-list span {
   color: #77736d;
   font-size: 13px;

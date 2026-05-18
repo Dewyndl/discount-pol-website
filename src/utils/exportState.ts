@@ -10,3 +10,7 @@ export function downloadAdminState(state: AdminState) {
   anchor.click();
   URL.revokeObjectURL(url);
 }
+
+export function parseAdminStateFile(file: File): Promise<AdminState> {
+  return file.text().then((content) => JSON.parse(content) as AdminState);
+}
