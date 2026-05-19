@@ -11,7 +11,7 @@ interface PublicLayoutProps {
 
 export function PublicLayout({ children, className = '' }: PublicLayoutProps) {
   const {
-    state: { contacts, site },
+    state: { site },
   } = useAppState();
 
   return (
@@ -27,8 +27,6 @@ export function PublicLayout({ children, className = '' }: PublicLayoutProps) {
         <div className="public-layout__container public-layout__footer-inner">
           <div>
             <strong className="public-layout__footer-brand">{site.siteTitle}</strong>
-            <p className="public-layout__footer-text">{contacts.address}</p>
-            <p className="public-layout__footer-text">{contacts.workingHours}</p>
           </div>
           <ContactLinks compact className="public-layout__footer-contacts" />
         </div>

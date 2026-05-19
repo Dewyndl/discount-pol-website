@@ -4,25 +4,30 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
-    "build": "tsc && vite build",
-    "preview": "vite preview --host 0.0.0.0",
+    "dev": "next dev -H 0.0.0.0",
+    "build": "next build",
+    "preview": "next start -H 0.0.0.0",
+    "vite:dev": "vite --host 0.0.0.0",
+    "vite:build": "tsc && vite build",
     "test": "vitest --run"
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
-    "vite": "latest",
-    "typescript": "latest",
+    "agentation": "^3.0.2",
+    "lucide-react": "latest",
+    "next": "^16.2.9",
     "react": "latest",
     "react-dom": "latest",
-    "lucide-react": "latest"
+    "typescript": "latest",
+    "vite": "latest"
   },
   "devDependencies": {
-    "vitest": "latest",
-    "jsdom": "latest",
-    "@testing-library/react": "latest",
     "@testing-library/jest-dom": "latest",
+    "@testing-library/react": "latest",
+    "@types/node": "25.9.2",
     "@types/react": "latest",
-    "@types/react-dom": "latest"
+    "@types/react-dom": "latest",
+    "jsdom": "latest",
+    "vitest": "latest"
   }
 }

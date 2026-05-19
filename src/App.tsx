@@ -1,14 +1,18 @@
-import { HomePage } from './pages/HomePage';
-import { AdminPage } from './pages/AdminPage';
-import { CatalogPage } from './pages/CatalogPage';
+import { Agentation } from 'agentation';
+
+import { HomePage } from './views/HomePage';
+import { AdminPage } from './views/AdminPage';
+import { CatalogPage } from './views/CatalogPage';
 import { matchRoute } from './router';
-import { ProductPage } from './pages/ProductPage';
-import { SeoTextPage } from './pages/SeoTextPage';
+import { ProductPage } from './views/ProductPage';
+import { SeoTextPage } from './views/SeoTextPage';
 import { AppStateProvider } from './state/AppStateContext';
-import { NotFoundPage } from './pages/NotFoundPage';
+import { NotFoundPage } from './views/NotFoundPage';
+
+const isAgentationEnabled = import.meta.env.DEV;
 
 export function App() {
-  const route = matchRoute();
+  const route = matchRoute(typeof window === 'undefined' ? '/' : window.location.pathname);
 
   let page = <NotFoundPage />;
 
@@ -22,5 +26,10 @@ export function App() {
     page = <ProductPage categorySlug={route.params.categorySlug} productSlug={route.params.productSlug} />;
   }
 
-  return <AppStateProvider>{page}</AppStateProvider>;
+  return (
+    <AppStateProvider>
+      {page}
+      {isAgentationEnabled ? <Agentation endpoint="http://localhost:4747" /> : null}
+    </AppStateProvider>
+  );
 }

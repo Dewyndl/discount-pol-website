@@ -1,6 +1,6 @@
-import { createContext, useContext, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 
-import { defaultAdminState, loadAdminState, resetAdminState, saveAdminState, type AdminState } from './adminStore';
+import { defaultAdminState, type AdminState } from './adminStore';
 import type { Badge, Category, Product } from '../types';
 
 export type ProductSort = 'price-asc' | 'price-desc' | 'newest' | 'name';
@@ -31,8 +31,11 @@ interface AppStateSelectors {
 interface AppStateContextValue {
   state: AdminState;
   setState: Dispatch<SetStateAction<AdminState>>;
-  save: () => void;
-  reset: () => void;
+  isLoading: boolean;
+  error?: string;
+  save: () => Promise<void>;
+  reset: () => Promise<void>;
+  reload: () => Promise<void>;
   selectors: AppStateSelectors;
 }
 
@@ -89,21 +92,52 @@ function buildSelectors(state: AdminState): AppStateSelectors {
 }
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AdminState>(() => loadAdminState());
+  const [state, setState] = useState<AdminState>(defaultAdminState);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string>();
   const selectors = useMemo(() => buildSelectors(state), [state]);
+
+  async function loadState() {
+    setIsLoading(true);
+    setError(undefined);
+    try {
+      const response = await fetch('/api/public/state', { cache: 'no-store' });
+      if (!response.ok) throw new Error('Не удалось загрузить данные сайта');
+      setState(await response.json());
+    } catch (nextError) {
+      setError(nextError instanceof Error ? nextError.message : 'Не удалось загрузить данные сайта');
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadState();
+  }, []);
 
   const value = useMemo<AppStateContextValue>(
     () => ({
       state,
       setState,
-      save: () => saveAdminState(state),
-      reset: () => {
-        resetAdminState();
-        setState(defaultAdminState);
+      isLoading,
+      error,
+      save: async () => {
+        const response = await fetch('/api/admin/state', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(state),
+        });
+        if (!response.ok) throw new Error('Не удалось сохранить изменения');
       },
+      reset: async () => {
+        const response = await fetch('/api/admin/state', { method: 'DELETE' });
+        if (!response.ok) throw new Error('Не удалось сбросить данные');
+        setState(await response.json());
+      },
+      reload: loadState,
       selectors,
     }),
-    [selectors, state],
+    [error, isLoading, selectors, state],
   );
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;

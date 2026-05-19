@@ -1,10 +1,10 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { ProductCard } from '../components/ProductCard';
 import type { AdminState } from '../state/adminStore';
 import { useAppState } from '../state/AppStateContext';
-import type { Badge, Category, ContactSettings, HomePageSettings, PriceUnit, Product, SiteSettings } from '../types';
-import { downloadAdminState, parseAdminStateFile } from '../utils/exportState';
+import type { Badge, Category, ContactSettings, HomePageSettings, Product } from '../types';
 
-type Tab = 'products' | 'categories' | 'badges' | 'contacts' | 'home' | 'site';
+type Tab = 'products' | 'categories' | 'badges' | 'contacts' | 'home';
 
 const tabs: Array<{ id: Tab; label: string }> = [
   { id: 'products', label: 'Товары' },
@@ -12,11 +12,7 @@ const tabs: Array<{ id: Tab; label: string }> = [
   { id: 'badges', label: 'Бейджи' },
   { id: 'contacts', label: 'Контакты' },
   { id: 'home', label: 'Главная' },
-  { id: 'site', label: 'Сайт' },
 ];
-
-const priceUnits: PriceUnit[] = ['м2', 'шт', 'упаковка', 'пог. м'];
-const adminSessionKey = 'discount-pol-admin-session';
 
 function asNumber(value: string, fallback = 0) {
   const next = Number(value.replace(',', '.'));
@@ -46,27 +42,54 @@ function slugify(value: string) {
     .replace(/^-+|-+$/g, '') || `item-${Date.now()}`;
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ className = '', label, children }: { className?: string; label: string; children: React.ReactNode }) {
   return (
-    <label className="admin-field">
+    <label className={`admin-field ${className}`.trim()}>
       <span>{label}</span>
       {children}
     </label>
   );
 }
 
+async function uploadAdminImage(file: File) {
+
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const response = await fetch('/api/admin/upload', {
+    method: 'POST',
+    body: formData,
+  });
+
+  const data = (await response.json().catch(() => ({}))) as { url?: string; error?: string };
+  if (!response.ok || !data.url) throw new Error(data.error ?? 'Не удалось загрузить изображение');
+
+  return data.url;
+}
+
 function LoginGate({ onLogin }: { onLogin: () => void }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function submit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
-    if (password.trim() === 'admin') {
-      sessionStorage.setItem(adminSessionKey, 'true');
+    setIsSubmitting(true);
+    setError('');
+
+    const response = await fetch('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password }),
+    });
+
+    setIsSubmitting(false);
+    if (response.ok) {
       onLogin();
       return;
     }
-    setError('Введите пароль admin для MVP-доступа.');
+
+    setError('Неверный пароль.');
   }
 
   return (
@@ -74,13 +97,13 @@ function LoginGate({ onLogin }: { onLogin: () => void }) {
       <form className="admin-login" onSubmit={submit}>
         <p className="admin-kicker">Discount Pol</p>
         <h1>Вход в админ-панель</h1>
-        <p>Клиентская MVP-панель хранит изменения в localStorage браузера.</p>
+        <p>Панель управления сохраняет изменения на сервере.</p>
         <Field label="Пароль">
           <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoFocus />
         </Field>
         {error && <strong className="admin-error">{error}</strong>}
-        <button className="admin-button admin-button--primary" type="submit">
-          Войти
+        <button className="admin-button admin-button--primary" disabled={isSubmitting} type="submit">
+          {isSubmitting ? 'Входим...' : 'Войти'}
         </button>
       </form>
     </main>
@@ -89,6 +112,9 @@ function LoginGate({ onLogin }: { onLogin: () => void }) {
 
 function ProductsTab({ state, setState }: { state: AdminState; setState: (state: AdminState) => void }) {
   const [selectedId, setSelectedId] = useState(state.products[0]?.id ?? '');
+  const [uploadMessage, setUploadMessage] = useState('');
+  const [newBadgeText, setNewBadgeText] = useState('');
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const product = state.products.find((item) => item.id === selectedId) ?? state.products[0];
 
   useEffect(() => {
@@ -98,6 +124,86 @@ function ProductsTab({ state, setState }: { state: AdminState; setState: (state:
   function patchProduct(patch: Partial<Product>) {
     if (!product) return;
     setState({ ...state, products: state.products.map((item) => (item.id === product.id ? { ...item, ...patch } : item)) });
+  }
+
+  function patchProductName(name: string) {
+    const image = product?.images[0];
+    const patch: Partial<Product> = {
+      name,
+      slug: slugify(name),
+    };
+
+    if (image) patch.images = [{ ...image, alt: name }];
+    patchProduct(patch);
+  }
+
+  function toggleBadge(badgeId: string) {
+    if (!product) return;
+    patchProduct({
+      badgeIds: product.badgeIds.includes(badgeId)
+        ? product.badgeIds.filter((id) => id !== badgeId)
+        : [...product.badgeIds, badgeId],
+    });
+  }
+
+  function createAndAttachBadge() {
+    if (!product) return;
+    const text = newBadgeText.trim();
+    if (!text) return;
+
+    const id = `badge-${Date.now()}`;
+    const nextBadge: Badge = {
+      id,
+      text,
+      textColor: '#FFFFFF',
+      backgroundColor: '#F47A1F',
+      isActive: true,
+      sortOrder: state.badges.length * 10 + 10,
+    };
+
+    setState({
+      ...state,
+      badges: [...state.badges, nextBadge],
+      products: state.products.map((item) => (item.id === product.id ? { ...item, badgeIds: [...item.badgeIds, id] } : item)),
+    });
+    setNewBadgeText('');
+  }
+
+  async function uploadProductImages(files?: FileList | null) {
+    if (!product || !files?.length) return;
+    setUploadMessage('Загружаем изображения...');
+
+    try {
+      const uploadedImages = await Promise.all(Array.from(files).map(async (file, index) => ({
+        id: `${product.id}-image-${Date.now()}-${index}`,
+        url: await uploadAdminImage(file),
+        alt: product.name,
+        sortOrder: (product.images.length + index + 1) * 10,
+      })));
+      patchProduct({ images: [...product.images, ...uploadedImages] });
+      setUploadMessage('Изображения загружены');
+    } catch (error) {
+      setUploadMessage(error instanceof Error ? error.message : 'Не удалось загрузить изображения');
+    }
+  }
+
+  function patchProductImage(imageId: string, url: string) {
+    patchProduct({ images: product.images.map((image) => (image.id === imageId ? { ...image, url, alt: product.name } : image)) });
+  }
+
+  function addImageUrl() {
+    const nextImage = {
+      id: `${product.id}-image-${Date.now()}`,
+      url: '',
+      alt: product.name,
+      sortOrder: (product.images.length + 1) * 10,
+    };
+
+    patchProduct({ images: [...product.images, nextImage] });
+  }
+
+  function removeProductImage(imageId: string) {
+    patchProduct({ images: product.images.filter((image) => image.id !== imageId) });
   }
 
   function addProduct() {
@@ -139,61 +245,81 @@ function ProductsTab({ state, setState }: { state: AdminState; setState: (state:
         {state.products.map((item) => (
           <button className={item.id === product.id ? 'is-selected' : ''} key={item.id} onClick={() => setSelectedId(item.id)} type="button">
             <strong>{item.name}</strong>
-            <span>{item.retailPrice} ₽ / {item.priceUnit}</span>
+            <span>{item.retailPrice} ₽ / м2</span>
           </button>
         ))}
       </aside>
-      <div className="admin-card admin-form-grid">
+      <div className={`admin-card admin-form-grid ${isPreviewOpen ? 'admin-form-grid--with-preview' : ''}`.trim()}>
         <div className="admin-form-grid__full admin-inline-actions">
+          <button className="admin-button" onClick={() => setIsPreviewOpen((value) => !value)} type="button">
+            {isPreviewOpen ? 'Скрыть превью' : 'Превью карточки'}
+          </button>
           <button className="admin-button" onClick={removeProduct} type="button">Удалить товар</button>
         </div>
+        {isPreviewOpen && (
+          <aside className="admin-card-preview" aria-label="Превью карточки товара">
+            <ProductCard product={product} />
+            <span className="admin-help">Превью показывает, как карточка будет выглядеть в каталоге.</span>
+          </aside>
+        )}
         <Field label="Название">
-          <input value={product.name} onChange={(event) => patchProduct({ name: event.target.value })} />
-        </Field>
-        <Field label="Slug">
-          <input value={product.slug} onChange={(event) => patchProduct({ slug: event.target.value })} />
+          <input value={product.name} onChange={(event) => patchProductName(event.target.value)} />
+          <span className="admin-help">Slug создается автоматически: {product.slug}</span>
         </Field>
         <Field label="Категория">
           <select value={product.categoryId} onChange={(event) => patchProduct({ categoryId: event.target.value })}>
             {state.categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
           </select>
         </Field>
-        <Field label="Ед. цены">
-          <select value={product.priceUnit} onChange={(event) => patchProduct({ priceUnit: event.target.value as PriceUnit })}>
-            {priceUnits.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
-          </select>
-        </Field>
         <Field label="Розничная цена">
           <input type="number" value={product.retailPrice} onChange={(event) => patchProduct({ retailPrice: asNumber(event.target.value) })} />
+          <span className="admin-help">Цена указывается за м²</span>
         </Field>
         <Field label="Оптовая цена">
           <input type="number" value={product.wholesalePrice ?? ''} onChange={(event) => patchProduct({ wholesalePrice: event.target.value ? asNumber(event.target.value) : undefined })} />
         </Field>
-        <Field label="Остаток">
+        <Field className="admin-field--compact" label="Остаток">
           <input value={product.stock ?? ''} onChange={(event) => patchProduct({ stock: event.target.value })} />
         </Field>
-        <Field label="Бейджи (id через запятую)">
-          <input value={product.badgeIds.join(', ')} onChange={(event) => patchProduct({ badgeIds: splitList(event.target.value) })} />
+        <Field label="Бейджи">
+          <div className="admin-badge-select">
+            <div className="admin-badge-select__chips">
+              {state.badges.map((badge) => (
+                <button
+                  className={product.badgeIds.includes(badge.id) ? 'is-selected' : ''}
+                  key={badge.id}
+                  onClick={() => toggleBadge(badge.id)}
+                  style={{ backgroundColor: product.badgeIds.includes(badge.id) ? badge.backgroundColor : undefined, color: product.badgeIds.includes(badge.id) ? badge.textColor : undefined }}
+                  type="button"
+                >
+                  {badge.text}
+                </button>
+              ))}
+            </div>
+            <div className="admin-badge-select__create">
+              <input placeholder="Новый бейдж" value={newBadgeText} onChange={(event) => setNewBadgeText(event.target.value)} />
+              <button className="admin-button" onClick={createAndAttachBadge} type="button">Создать</button>
+            </div>
+          </div>
         </Field>
-        <Field label="Главное изображение URL">
-          <input
-            value={product.images[0]?.url ?? ''}
-            onChange={(event) => {
-              const current = product.images[0] ?? { id: `${product.id}-image`, alt: product.name, sortOrder: 10 };
-              patchProduct({ images: [{ ...current, url: event.target.value }] });
-            }}
-          />
+        <Field label="Изображения">
+          <div className="admin-image-picker">
+            <label className="admin-button admin-upload-button">
+              Выбрать с устройства
+              <input multiple type="file" accept="image/*" onChange={(event) => void uploadProductImages(event.target.files)} />
+            </label>
+            <button className="admin-button" onClick={addImageUrl} type="button">Добавить URL</button>
+            {product.images.map((image, index) => (
+              <div className="admin-image-picker__item" key={image.id}>
+                {image.url && <img alt={image.alt || product.name} src={image.url} />}
+                <input placeholder={`URL изображения ${index + 1}`} value={image.url} onChange={(event) => patchProductImage(image.id, event.target.value)} />
+                <button className="admin-button" onClick={() => removeProductImage(image.id)} type="button">Удалить</button>
+              </div>
+            ))}
+            {uploadMessage && <span className="admin-help">{uploadMessage}</span>}
+          </div>
         </Field>
-        <Field label="Alt изображения">
-          <input
-            value={product.images[0]?.alt ?? product.name}
-            onChange={(event) => {
-              const current = product.images[0] ?? { id: `${product.id}-image`, url: '', sortOrder: 10 };
-              patchProduct({ images: [{ ...current, alt: event.target.value }] });
-            }}
-          />
-        </Field>
-        <Field label="м² в упаковке">
+        <Field className="admin-field--compact" label="м² в упаковке">
           <input type="number" step="0.001" value={product.squareMetersPerPackage ?? ''} onChange={(event) => patchProduct({ squareMetersPerPackage: event.target.value ? asNumber(event.target.value) : undefined })} />
         </Field>
         <Field label="Характеристики (ключ: значение)">
@@ -217,8 +343,27 @@ function ProductsTab({ state, setState }: { state: AdminState; setState: (state:
 }
 
 function CategoriesTab({ state, setState }: { state: AdminState; setState: (state: AdminState) => void }) {
+  const [uploadMessages, setUploadMessages] = useState<Record<string, string>>({});
+
   function patchCategory(id: string, patch: Partial<Category>) {
     setState({ ...state, categories: state.categories.map((item) => (item.id === id ? { ...item, ...patch } : item)) });
+  }
+
+  function patchCategoryName(category: Category, name: string) {
+    patchCategory(category.id, { name, slug: slugify(name) });
+  }
+
+  async function uploadCategoryImage(category: Category, file?: File) {
+    if (!file) return;
+    setUploadMessages((messages) => ({ ...messages, [category.id]: 'Загружаем изображение...' }));
+
+    try {
+      const image = await uploadAdminImage(file);
+      patchCategory(category.id, { image });
+      setUploadMessages((messages) => ({ ...messages, [category.id]: 'Изображение загружено' }));
+    } catch (error) {
+      setUploadMessages((messages) => ({ ...messages, [category.id]: error instanceof Error ? error.message : 'Не удалось загрузить изображение' }));
+    }
   }
 
   function addCategory() {
@@ -250,9 +395,18 @@ function CategoriesTab({ state, setState }: { state: AdminState; setState: (stat
       </div>
       {state.categories.map((category) => (
         <article className="admin-card admin-row-editor" key={category.id}>
-          <Field label="Название"><input value={category.name} onChange={(event) => patchCategory(category.id, { name: event.target.value })} /></Field>
-          <Field label="Slug"><input value={category.slug} onChange={(event) => patchCategory(category.id, { slug: event.target.value })} /></Field>
-          <Field label="Изображение URL"><input value={category.image ?? ''} onChange={(event) => patchCategory(category.id, { image: event.target.value })} /></Field>
+          <Field label="Название"><input value={category.name} onChange={(event) => patchCategoryName(category, event.target.value)} /><span className="admin-help">Slug создается автоматически: {category.slug}</span></Field>
+          <Field label="Изображение">
+            <div className="admin-image-picker">
+              {category.image && <img alt="" src={category.image} />}
+              <label className="admin-button admin-upload-button">
+                Выбрать с устройства
+                <input type="file" accept="image/*" onChange={(event) => void uploadCategoryImage(category, event.target.files?.[0])} />
+              </label>
+              <input value={category.image ?? ''} placeholder="Или вставьте URL изображения" onChange={(event) => patchCategory(category.id, { image: event.target.value })} />
+              {uploadMessages[category.id] && <span className="admin-help">{uploadMessages[category.id]}</span>}
+            </div>
+          </Field>
           <Field label="SEO title"><input value={category.seoTitle ?? ''} onChange={(event) => patchCategory(category.id, { seoTitle: event.target.value })} /></Field>
           <Field label="SEO description"><textarea value={category.seoDescription ?? ''} onChange={(event) => patchCategory(category.id, { seoDescription: event.target.value })} /></Field>
           <Field label="Порядок"><input type="number" value={category.sortOrder} onChange={(event) => patchCategory(category.id, { sortOrder: asNumber(event.target.value) })} /></Field>
@@ -280,7 +434,7 @@ function BadgesTab({ state, setState }: { state: AdminState; setState: (state: A
       isActive: true,
       sortOrder: state.badges.length * 10 + 10,
     };
-    setState({ ...state, badges: [...state.badges, nextBadge] });
+    setState({ ...state, badges: [nextBadge, ...state.badges] });
   }
 
   function removeBadge(id: string) {
@@ -315,11 +469,8 @@ function ContactsTab({ contacts, onChange }: { contacts: ContactSettings; onChan
   return (
     <section className="admin-card admin-form-grid">
       <Field label="Телефон"><input value={contacts.phoneText} onChange={(event) => onChange({ phoneText: event.target.value })} /></Field>
-      <Field label="Ссылка телефона"><input value={contacts.phoneLink} onChange={(event) => onChange({ phoneLink: event.target.value })} /></Field>
-      <Field label="WhatsApp текст"><input value={contacts.whatsappText} onChange={(event) => onChange({ whatsappText: event.target.value })} /></Field>
-      <Field label="WhatsApp ссылка"><input value={contacts.whatsappLink} onChange={(event) => onChange({ whatsappLink: event.target.value })} /></Field>
-      <Field label="Telegram текст"><input value={contacts.telegramText} onChange={(event) => onChange({ telegramText: event.target.value })} /></Field>
-      <Field label="Telegram ссылка"><input value={contacts.telegramLink} onChange={(event) => onChange({ telegramLink: event.target.value })} /></Field>
+      <Field label="WhatsApp"><input value={contacts.whatsappText} onChange={(event) => onChange({ whatsappText: event.target.value })} /><span className="admin-help">Ссылка создается автоматически</span></Field>
+      <Field label="Telegram"><input value={contacts.telegramText} onChange={(event) => onChange({ telegramText: event.target.value })} /><span className="admin-help">Укажите username или ссылку t.me</span></Field>
       <Field label="Адрес"><input value={contacts.address} onChange={(event) => onChange({ address: event.target.value })} /></Field>
       <Field label="График"><input value={contacts.workingHours} onChange={(event) => onChange({ workingHours: event.target.value })} /></Field>
       <Field label="Email"><input value={contacts.email ?? ''} onChange={(event) => onChange({ email: event.target.value })} /></Field>
@@ -329,14 +480,36 @@ function ContactsTab({ contacts, onChange }: { contacts: ContactSettings; onChan
 
 function HomeTab({ home, products, onChange }: { home: HomePageSettings; products: Product[]; onChange: (patch: Partial<HomePageSettings>) => void }) {
   const productNames = useMemo(() => new Map(products.map((product) => [product.id, product.name])), [products]);
+  const [uploadMessage, setUploadMessage] = useState('');
+
+  async function uploadHeroImage(file?: File) {
+    if (!file) return;
+    setUploadMessage('Загружаем изображение...');
+
+    try {
+      const heroImage = await uploadAdminImage(file);
+      onChange({ heroImage, heroImageAlt: home.heroTitle });
+      setUploadMessage('Изображение загружено');
+    } catch (error) {
+      setUploadMessage(error instanceof Error ? error.message : 'Не удалось загрузить изображение');
+    }
+  }
 
   return (
     <section className="admin-card admin-form-grid">
       <Field label="Hero заголовок"><input value={home.heroTitle} onChange={(event) => onChange({ heroTitle: event.target.value })} /></Field>
       <Field label="Hero подзаголовок"><textarea value={home.heroSubtitle} onChange={(event) => onChange({ heroSubtitle: event.target.value })} /></Field>
-      <Field label="Hero изображение"><input value={home.heroImage} onChange={(event) => onChange({ heroImage: event.target.value })} /></Field>
-      <Field label="Alt изображения"><input value={home.heroImageAlt} onChange={(event) => onChange({ heroImageAlt: event.target.value })} /></Field>
-      <Field label="Overlay"><input value={home.heroOverlay} onChange={(event) => onChange({ heroOverlay: event.target.value })} /></Field>
+      <Field label="Hero изображение">
+        <div className="admin-image-picker">
+          {home.heroImage && <img alt="" src={home.heroImage} />}
+          <label className="admin-button admin-upload-button">
+            Выбрать с устройства
+            <input type="file" accept="image/*" onChange={(event) => void uploadHeroImage(event.target.files?.[0])} />
+          </label>
+          <input value={home.heroImage} placeholder="Или вставьте URL изображения" onChange={(event) => onChange({ heroImage: event.target.value, heroImageAlt: home.heroTitle })} />
+          {uploadMessage && <span className="admin-help">{uploadMessage}</span>}
+        </div>
+      </Field>
       <Field label="Заголовок карусели"><input value={home.carouselTitle} onChange={(event) => onChange({ carouselTitle: event.target.value })} /></Field>
       <Field label="Заголовок категорий"><input value={home.categoryBlockTitle} onChange={(event) => onChange({ categoryBlockTitle: event.target.value })} /></Field>
       <Field label="Карусель включена"><input type="checkbox" checked={home.carouselEnabled} onChange={(event) => onChange({ carouselEnabled: event.target.checked })} /></Field>
@@ -348,60 +521,57 @@ function HomeTab({ home, products, onChange }: { home: HomePageSettings; product
   );
 }
 
-function SiteTab({ site, onChange }: { site: SiteSettings; onChange: (patch: Partial<SiteSettings>) => void }) {
-  return (
-    <section className="admin-card admin-form-grid">
-      <Field label="Название сайта"><input value={site.siteTitle} onChange={(event) => onChange({ siteTitle: event.target.value })} /></Field>
-      <Field label="Логотип URL"><input value={site.logo ?? ''} onChange={(event) => onChange({ logo: event.target.value })} /></Field>
-      <Field label="SEO title"><input value={site.defaultSeoTitle} onChange={(event) => onChange({ defaultSeoTitle: event.target.value })} /></Field>
-      <Field label="SEO description"><textarea value={site.defaultSeoDescription} onChange={(event) => onChange({ defaultSeoDescription: event.target.value })} /></Field>
-    </section>
-  );
-}
-
 function EmptyState({ title }: { title: string }) {
   return <div className="admin-card admin-empty">{title}</div>;
 }
 
 export function AdminPage() {
-  const { state, setState, save, reset } = useAppState();
-  const [isLoggedIn, setIsLoggedIn] = useState(() => sessionStorage.getItem(adminSessionKey) === 'true');
+  const { state, setState, save, reload } = useAppState();
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isCheckingSession, setIsCheckingSession] = useState(true);
   const [activeTab, setActiveTab] = useState<Tab>('products');
-  const [saveMessage, setSaveMessage] = useState('Изменения сохраняются автоматически');
+  const [saveMessage, setSaveMessage] = useState('Изменения сохраняются на сервере автоматически');
 
   useEffect(() => {
-    save();
-    setSaveMessage(`Сохранено: ${new Date().toLocaleTimeString('ru-RU')}`);
-  }, [save, state]);
+    async function checkSession() {
+      const response = await fetch('/api/admin/session', { cache: 'no-store' });
+      const data = (await response.json().catch(() => ({ authenticated: false }))) as { authenticated?: boolean };
+      setIsLoggedIn(Boolean(data.authenticated));
+      setIsCheckingSession(false);
+    }
 
-  if (!isLoggedIn) return <LoginGate onLogin={() => setIsLoggedIn(true)} />;
+    void checkSession();
+  }, []);
 
-  function resetState() {
-    reset();
-  }
+  useEffect(() => {
+    if (!isLoggedIn) return;
 
-  async function importState(file?: File) {
-    if (!file) return;
-    setState(await parseAdminStateFile(file));
+    const timeout = window.setTimeout(() => {
+      save()
+        .then(() => setSaveMessage(`Сохранено: ${new Date().toLocaleTimeString('ru-RU')}`))
+        .catch((error) => setSaveMessage(error instanceof Error ? error.message : 'Не удалось сохранить изменения'));
+    }, 350);
+
+    return () => window.clearTimeout(timeout);
+  }, [isLoggedIn, save, state]);
+
+  if (isCheckingSession) return <main className="admin-page admin-page--login"><div className="admin-card admin-empty">Проверяем доступ...</div></main>;
+
+  if (!isLoggedIn) {
+    return <LoginGate onLogin={() => { setIsLoggedIn(true); void reload(); }} />;
   }
 
   return (
     <main className="admin-page">
       <header className="admin-header">
         <div>
-          <p className="admin-kicker">MVP localStorage</p>
+          <p className="admin-kicker">Server admin</p>
           <h1>Админ-панель Discount Pol</h1>
           <span>{saveMessage}</span>
         </div>
         <div className="admin-actions">
           <a className="admin-button" href="/">На сайт</a>
-          <button className="admin-button" onClick={() => downloadAdminState(state)} type="button">Экспорт JSON</button>
-          <label className="admin-button admin-upload-button">
-            Импорт JSON
-            <input type="file" accept="application/json" onChange={(event) => void importState(event.target.files?.[0])} />
-          </label>
-          <button className="admin-button" onClick={resetState} type="button">Сбросить</button>
-          <button className="admin-button" onClick={() => { sessionStorage.removeItem(adminSessionKey); setIsLoggedIn(false); }} type="button">Выйти</button>
+          <button className="admin-button" onClick={() => { void fetch('/api/admin/logout', { method: 'POST' }); setIsLoggedIn(false); }} type="button">Выйти</button>
         </div>
       </header>
 
@@ -418,7 +588,6 @@ export function AdminPage() {
       {activeTab === 'badges' && <BadgesTab state={state} setState={setState} />}
       {activeTab === 'contacts' && <ContactsTab contacts={state.contacts} onChange={(patch) => setState({ ...state, contacts: { ...state.contacts, ...patch } })} />}
       {activeTab === 'home' && <HomeTab home={state.home} products={state.products} onChange={(patch) => setState({ ...state, home: { ...state.home, ...patch } })} />}
-      {activeTab === 'site' && <SiteTab site={state.site} onChange={(patch) => setState({ ...state, site: { ...state.site, ...patch } })} />}
     </main>
   );
 }

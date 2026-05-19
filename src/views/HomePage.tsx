@@ -1,10 +1,12 @@
 import { useEffect } from 'react';
-import { MapPin, Mail, Clock } from 'lucide-react';
+import { Mail } from 'lucide-react';
 
 import { ProductCard } from '../components/ProductCard';
 import { PublicLayout } from '../components/PublicLayout';
 import type { Product } from '../types';
 import { useAppState } from '../state/AppStateContext';
+import { getPhoneHref, getTelegramHref, getWhatsappHref } from '../utils/contactLinks';
+import { handleImageFallback } from '../utils/imageFallback';
 import { applySeo } from '../utils/seo';
 
 export function HomePage() {
@@ -17,6 +19,9 @@ export function HomePage() {
     .filter((product): product is Product => Boolean(product));
   const carouselProducts = selectedProducts.length ? selectedProducts : featuredProducts;
   const marqueeProducts = [...carouselProducts, ...carouselProducts];
+  const phoneHref = getPhoneHref(contacts);
+  const whatsappHref = getWhatsappHref(contacts);
+  const telegramHref = getTelegramHref(contacts);
 
   useEffect(() => {
     applySeo(site.defaultSeoTitle, site.defaultSeoDescription);
@@ -25,7 +30,7 @@ export function HomePage() {
   return (
     <PublicLayout className="home-page">
       <section className="home-hero" aria-label="Главный баннер">
-        <img className="home-hero__image" src={home.heroImage} alt={home.heroImageAlt} />
+        <img className="home-hero__image" src={home.heroImage} alt={home.heroImageAlt} onError={handleImageFallback} />
         <div className="home-hero__overlay" style={{ background: home.heroOverlay }} />
         <div className="public-layout__container home-hero__content">
           <span className="home-page__eyebrow">Складские остатки · розница и опт</span>
@@ -35,7 +40,7 @@ export function HomePage() {
             <a className="home-page__button home-page__button--primary" href="#featured-products">
               Смотреть распродажу
             </a>
-            <a className="home-page__button home-page__button--ghost" href={contacts.phoneLink}>
+            <a className="home-page__button home-page__button--ghost" href={phoneHref}>
               {contacts.phoneText}
             </a>
           </div>
@@ -52,7 +57,7 @@ export function HomePage() {
         <div className="home-categories__grid">
           {publishedCategories.map((category) => (
             <a className="home-category-card" href={`/catalog/${category.slug}/`} key={category.id}>
-              {category.image && <img className="home-category-card__image" src={category.image} alt="" loading="lazy" />}
+              {category.image && <img className="home-category-card__image" src={category.image} alt="" loading="lazy" onError={handleImageFallback} />}
               <span className="home-category-card__shade" />
               <span className="home-category-card__content">
                 <strong>{category.name}</strong>
@@ -66,9 +71,7 @@ export function HomePage() {
       {home.carouselEnabled && carouselProducts.length > 0 && (
         <section className="home-section home-products" id="featured-products" aria-labelledby="home-products-title">
           <div className="public-layout__container home-section__header home-products__header">
-            <span className="home-page__eyebrow">В наличии сегодня</span>
-            <h2 id="home-products-title">{home.carouselTitle}</h2>
-            <p>Автоматическая витрина популярных позиций: цены, остатки и быстрые контакты для заказа.</p>
+            <h2 id="home-products-title">Популярные дизайны</h2>
           </div>
 
           <div className="home-products__rail" aria-label="Избранные товары">
@@ -90,11 +93,11 @@ export function HomePage() {
           </div>
 
           <div className="home-contacts__details" aria-label="Контактная информация">
-            <a href={contacts.phoneLink}>{contacts.phoneText}</a>
-            <a href={contacts.whatsappLink} target="_blank" rel="noreferrer">
+            <a href={phoneHref}>{contacts.phoneText}</a>
+            <a href={whatsappHref} target="_blank" rel="noreferrer">
               {contacts.whatsappText}
             </a>
-            <a href={contacts.telegramLink} target="_blank" rel="noreferrer">
+            <a href={telegramHref} target="_blank" rel="noreferrer">
               {contacts.telegramText}
             </a>
             {contacts.email && (
@@ -103,14 +106,6 @@ export function HomePage() {
                 {contacts.email}
               </a>
             )}
-            <span>
-              <MapPin aria-hidden="true" size={18} />
-              {contacts.address}
-            </span>
-            <span>
-              <Clock aria-hidden="true" size={18} />
-              {contacts.workingHours}
-            </span>
           </div>
         </div>
       </section>

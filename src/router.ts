@@ -5,7 +5,7 @@ export interface RouteMatch {
   params: Record<string, string>;
 }
 
-export function matchRoute(pathname = window.location.pathname): RouteMatch {
+export function matchRoute(pathname = '/'): RouteMatch {
   const path = pathname.replace(/\/+$/, '') || '/';
   const parts = path.split('/').filter(Boolean);
 

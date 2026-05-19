@@ -13,8 +13,6 @@ export interface AdminState {
   products: Product[];
 }
 
-const STORAGE_KEY = 'discount-pol-admin-state';
-
 export const defaultAdminState: AdminState = {
   site: siteSettings,
   home: homePageSettings,
@@ -23,22 +21,3 @@ export const defaultAdminState: AdminState = {
   badges: seedBadges,
   products: seedProducts,
 };
-
-export function loadAdminState(): AdminState {
-  const raw = localStorage.getItem(STORAGE_KEY);
-  if (!raw) return defaultAdminState;
-
-  try {
-    return { ...defaultAdminState, ...JSON.parse(raw) };
-  } catch {
-    return defaultAdminState;
-  }
-}
-
-export function saveAdminState(state: AdminState) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-}
-
-export function resetAdminState() {
-  localStorage.removeItem(STORAGE_KEY);
-}

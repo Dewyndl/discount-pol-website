@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { BadgeStack } from '../components/BadgeStack';
-import { ContactLinks } from '../components/ContactLinks';
 import { PriceBlock } from '../components/PriceBlock';
 import { ProductCard } from '../components/ProductCard';
 import { PublicLayout } from '../components/PublicLayout';
 import { productPath } from '../router';
 import { useAppState } from '../state/AppStateContext';
 import { formatMoney, formatPrice, pluralizePackages } from '../utils/format';
+import { handleImageFallback } from '../utils/imageFallback';
 import { applySeo } from '../utils/seo';
 
 interface ProductPageProps {
@@ -73,7 +73,7 @@ export function ProductPage({ categorySlug, productSlug }: ProductPageProps) {
           <div className="product-gallery" aria-label="Галерея товара">
             <div className="product-gallery__main">
               {activeImage ? (
-                <img className="product-gallery__image" src={activeImage.url} alt={activeImage.alt} />
+                <img className="product-gallery__image" src={activeImage.url} alt={activeImage.alt} onError={handleImageFallback} />
               ) : (
                 <div className="product-gallery__placeholder">Фото скоро появится</div>
               )}
@@ -90,7 +90,7 @@ export function ProductPage({ categorySlug, productSlug }: ProductPageProps) {
                     aria-label={`Показать фото: ${image.alt}`}
                     key={image.id}
                   >
-                    <img src={image.url} alt="" loading="lazy" />
+                    <img src={image.url} alt="" loading="lazy" onError={handleImageFallback} />
                   </button>
                 ))}
               </div>
@@ -103,73 +103,74 @@ export function ProductPage({ categorySlug, productSlug }: ProductPageProps) {
             <p className="product-page__lead">{product.shortDescription}</p>
             {product.stock && <p className="product-page__stock">{product.stock}</p>}
             <PriceBlock product={product} className="product-page__price" />
-            <ContactLinks productName={product.name} className="product-page__contacts" />
           </article>
         </div>
       </section>
 
-      <section className="public-layout__container product-page__details" aria-label="Информация о товаре">
-        <div className="product-page__panel product-page__description">
-          <span className="home-page__eyebrow">Описание</span>
-          <h2>О товаре</h2>
-          <p>{product.description}</p>
-        </div>
-
-        <div className="product-page__panel product-page__characteristics">
-          <span className="home-page__eyebrow">Характеристики</span>
-          <h2>Параметры</h2>
-          <dl>
-            {Object.entries(product.characteristics).map(([name, value]) => (
-              <div className="product-page__characteristic" key={name}>
-                <dt>{name}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
-
-      {hasPackageCalculator && (
-        <section className="public-layout__container product-calculator" aria-labelledby="product-calculator-title">
-          <div className="product-calculator__content">
-            <span className="home-page__eyebrow">Калькулятор</span>
-            <h2 id="product-calculator-title">Расчет упаковок</h2>
-            <p>
-              Введите количество упаковок или нужную площадь — посчитаем метраж и стоимость по {product.squareMetersPerPackage!.toLocaleString('ru-RU')} м².
-            </p>
+      <section className="public-layout__container product-page__info" aria-label="Информация о товаре">
+        <div className="product-page__details">
+          <div className="product-page__panel product-page__description">
+            <span className="home-page__eyebrow">Описание</span>
+            <h2>О товаре</h2>
+            <p>{product.description}</p>
           </div>
 
-          <div className="product-calculator__card">
-            <label className="product-calculator__field">
-              <span>Количество упаковок</span>
-              <input inputMode="numeric" value={packages} onChange={(event) => setPackages(event.target.value)} placeholder="Например, 5" />
-            </label>
+          <div className="product-page__panel product-page__characteristics">
+            <span className="home-page__eyebrow">Характеристики</span>
+            <h2>Параметры</h2>
+            <dl>
+              {Object.entries(product.characteristics).map(([name, value]) => (
+                <div className="product-page__characteristic" key={name}>
+                  <dt>{name}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
 
-            <label className="product-calculator__field">
-              <span>Площадь, м²</span>
-              <input inputMode="decimal" value={area} onChange={(event) => setArea(event.target.value)} placeholder="Например, 24" />
-            </label>
+        {hasPackageCalculator && (
+          <div className="product-calculator" aria-labelledby="product-calculator-title">
+            <div className="product-calculator__content">
+              <span className="home-page__eyebrow">Калькулятор</span>
+              <h2 id="product-calculator-title">Расчет упаковок</h2>
+              <p>
+                Введите количество упаковок или нужную площадь — посчитаем метраж и стоимость по {product.squareMetersPerPackage!.toLocaleString('ru-RU')} м².
+              </p>
+            </div>
 
-            <div className="product-calculator__result" aria-live="polite">
-              {packageCount > 0 ? (
-                <>
-                  <strong>
-                    {packageCount} {pluralizePackages(packageCount)}
-                  </strong>
-                  <span>{calculatedArea.toLocaleString('ru-RU', { maximumFractionDigits: 3 })} м² к покупке</span>
-                  <span>{formatMoney(Math.round(calculatedPrice))} по розничной цене</span>
-                  {calculatedWholesalePrice && <span>{formatMoney(Math.round(calculatedWholesalePrice))} по оптовой цене</span>}
-                </>
-              ) : (
-                <>
-                  <strong>{formatPrice(product.retailPrice, product.priceUnit)}</strong>
-                  <span>Укажите площадь, чтобы увидеть расчет.</span>
-                </>
-              )}
+            <div className="product-calculator__card">
+              <label className="product-calculator__field">
+                <span>Количество упаковок</span>
+                <input inputMode="numeric" value={packages} onChange={(event) => setPackages(event.target.value)} placeholder="Например, 5" />
+              </label>
+
+              <label className="product-calculator__field">
+                <span>Площадь, м²</span>
+                <input inputMode="decimal" value={area} onChange={(event) => setArea(event.target.value)} placeholder="Например, 24" />
+              </label>
+
+              <div className="product-calculator__result" aria-live="polite">
+                {packageCount > 0 ? (
+                  <>
+                    <strong>
+                      {packageCount} {pluralizePackages(packageCount)}
+                    </strong>
+                    <span>{calculatedArea.toLocaleString('ru-RU', { maximumFractionDigits: 3 })} м² к покупке</span>
+                    <span>{formatMoney(Math.round(calculatedPrice))} по розничной цене</span>
+                    {calculatedWholesalePrice && <span>{formatMoney(Math.round(calculatedWholesalePrice))} по оптовой цене</span>}
+                  </>
+                ) : (
+                  <>
+                    <strong>{formatPrice(product.retailPrice, product.priceUnit)}</strong>
+                    <span>Укажите площадь, чтобы увидеть расчет.</span>
+                  </>
+                )}
+              </div>
             </div>
           </div>
-        </section>
-      )}
+        )}
+      </section>
 
       {relatedProducts.length > 0 && (
         <section className="public-layout__container product-related" aria-labelledby="product-related-title">
