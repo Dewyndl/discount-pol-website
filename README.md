@@ -1,5 +1,8 @@
 # Discount Pol Website
 
+**Live site:** https://discount-pol.ru
+
+
 Lightweight catalog website for discounted flooring products. It includes public home, catalog, category and product detail pages plus a protected admin panel for editing products, categories, badges, prices, contacts, page content, images and SEO data.
 
 ## Stack
