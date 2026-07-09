@@ -4,23 +4,22 @@ export const siteSettings: SiteSettings = {
   siteTitle: 'Discount Pol',
   defaultSeoTitle: 'Дисконт напольных покрытий',
   defaultSeoDescription:
-    'Линолеум, ламинат, кварцвинил и керамогранит по распродажным ценам с понятными розничными и оптовыми ценами.',
+    'Ламинат, SPC и LVT по распродажным ценам с понятными розничными и оптовыми ценами.',
 };
 
 export const homePageSettings: HomePageSettings = {
   heroImage: '/background-image.webp',
   heroImageAlt: 'Образцы напольных покрытий в шоуруме',
   heroTitle: 'Дисконт напольных покрытий',
-  heroSubtitle: 'Линолеум, ламинат, кварцвинил и керамогранит по распродажным ценам',
+  heroSubtitle: 'Ламинат, SPC и LVT по распродажным ценам',
   heroOverlay: 'rgba(21,21,21,0.52)',
   carouselTitle: 'Актуальные распродажи',
   carouselEnabled: true,
   categoryBlockTitle: 'Категории покрытий',
   selectedProductIds: [
-    'linoleum-tarkett-force-canasta-3',
     'laminate-quick-step-impressive-oak-natural',
     'spc-alpine-floor-grand-sequoia',
-    'porcelain-italon-charme-deluxe-calacatta',
+    'lvt-moduleo-select-oak',
   ],
 };
 

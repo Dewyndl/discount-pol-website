@@ -51,7 +51,7 @@ export function HomePage() {
         <div className="home-section__header">
           <span className="home-page__eyebrow">Каталог</span>
           <h2 id="home-categories-title">{home.categoryBlockTitle}</h2>
-          <p>Подберите покрытие под задачу: от практичного линолеума до керамогранита ограниченными партиями.</p>
+          <p>Подберите покрытие под задачу: ламинат, SPC или LVT ограниченными партиями.</p>
         </div>
 
         <div className="home-categories__grid">

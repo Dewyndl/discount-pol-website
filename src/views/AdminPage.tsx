@@ -212,7 +212,7 @@ function ProductsTab({ state, setState }: { state: AdminState; setState: (state:
       id,
       name: 'Новая позиция',
       slug: slugify(id),
-      categoryId: state.categories[0]?.id ?? 'linoleum',
+      categoryId: state.categories[0]?.id ?? 'laminate',
       shortDescription: 'Краткое описание товара',
       description: 'Подробное описание позиции для карточки товара.',
       retailPrice: 0,

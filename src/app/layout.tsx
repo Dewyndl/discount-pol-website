@@ -5,7 +5,7 @@ import '../styles.css';
 
 export const metadata: Metadata = {
   title: 'Дисконт напольных покрытий',
-  description: 'Линолеум, ламинат, кварцвинил и керамогранит по распродажным ценам.',
+  description: 'Ламинат, SPC и LVT по распродажным ценам.',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
