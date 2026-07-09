@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { ProductCard } from '../components/ProductCard';
 import { PublicLayout } from '../components/PublicLayout';
 import { productPath } from '../router';
+import type { Category, Product } from '../types';
 import { useAppState, type ProductSort } from '../state/AppStateContext';
+import { formatPrice } from '../utils/format';
+import { handleImageFallback } from '../utils/imageFallback';
 import { applySeo } from '../utils/seo';
 import { NotFoundPage } from './NotFoundPage';
 
@@ -18,29 +20,72 @@ const sortOptions: Array<{ value: ProductSort; label: string }> = [
   { value: 'name', label: 'По названию' },
 ];
 
+const classOptions = ['32', '33', '34'];
+const filterOptions = {
+  laminate: {
+    thickness: ['7 мм', '8 мм', '10 мм', '12 мм'],
+  },
+  spc: {
+    thickness: ['3,5 мм', '4,0 мм', '4,5 мм', '5,0 мм', '6,0 мм', '5,3 мм', '4,1 мм', '4,4 мм', '4,3 мм'],
+    protectiveLayer: ['0,3 мм', '0,5 мм'],
+    yesNo: ['да', 'нет'],
+  },
+  lvt: {
+    thickness: ['1,85 мм', '2,0 мм', '2,1 мм', '2,5 мм', '2,7 мм', '3,0 мм'],
+    protectiveLayer: ['0,3 мм', '0,4 мм', '0,55 мм', '0,7 мм'],
+  },
+};
+
+function normalizeFilterValue(value?: string) {
+  return value?.toLowerCase().replace(/\s+/g, '').replace('.', ',') ?? '';
+}
+
 export function CatalogPage({ categorySlug }: CatalogPageProps) {
   const {
-    selectors: { activeBadges, filterProducts, getCategoryById, publishedCategories },
+    selectors: { filterProducts, getCategoryById, publishedCategories, publishedProducts },
   } = useAppState();
-  const [search, setSearch] = useState('');
-  const [badgeId, setBadgeId] = useState('');
   const [sort, setSort] = useState<ProductSort>('newest');
   const [maxPrice, setMaxPrice] = useState('');
+  const [classFilter, setClassFilter] = useState('');
+  const [thicknessFilter, setThicknessFilter] = useState('');
+  const [protectiveLayerFilter, setProtectiveLayerFilter] = useState('');
+  const [bevelFilter, setBevelFilter] = useState('');
+  const [underlayFilter, setUnderlayFilter] = useState('');
+  const [requestProduct, setRequestProduct] = useState<Product>();
+  const [isRequestSent, setIsRequestSent] = useState(false);
 
   const currentCategory = categorySlug ? publishedCategories.find((category) => category.slug === categorySlug) : undefined;
 
   if (categorySlug && !currentCategory) return <NotFoundPage />;
 
   const filteredProducts = useMemo(
-    () =>
-      filterProducts({
+    () => {
+      const nextProducts = filterProducts({
         categoryId: currentCategory?.id,
-        badgeId: badgeId || undefined,
-        search,
         maxPrice: maxPrice ? Number(maxPrice) : undefined,
         sort,
-      }),
-    [badgeId, currentCategory?.id, filterProducts, maxPrice, search, sort],
+      });
+
+      return nextProducts.filter((product) => {
+        const chars = product.characteristics;
+        const matchesClass = !classFilter || normalizeFilterValue(chars.класс) === normalizeFilterValue(classFilter);
+        const matchesThickness = !thicknessFilter || normalizeFilterValue(chars.толщина) === normalizeFilterValue(thicknessFilter);
+        const matchesProtectiveLayer =
+          !protectiveLayerFilter || normalizeFilterValue(chars['защитный слой']) === normalizeFilterValue(protectiveLayerFilter);
+        const matchesBevel = !bevelFilter || normalizeFilterValue(chars.фаска) === normalizeFilterValue(bevelFilter);
+        const matchesUnderlay = !underlayFilter || normalizeFilterValue(chars['встроенная подложка']) === normalizeFilterValue(underlayFilter);
+        return matchesClass && matchesThickness && matchesProtectiveLayer && matchesBevel && matchesUnderlay;
+      });
+    },
+    [classFilter, currentCategory?.id, bevelFilter, filterProducts, maxPrice, protectiveLayerFilter, sort, thicknessFilter, underlayFilter],
+  );
+  const productsByCategory = useMemo(
+    () =>
+      publishedCategories.map((category) => ({
+        category,
+        products: publishedProducts.filter((product) => product.categoryId === category.id),
+      })),
+    [publishedCategories, publishedProducts],
   );
 
   const title = currentCategory?.name ?? 'Каталог товаров';
@@ -51,102 +96,210 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
     applySeo(currentCategory?.seoTitle ?? `${title} — Discount Pol`, currentCategory?.seoDescription ?? description);
   }, [currentCategory?.seoDescription, currentCategory?.seoTitle, description, title]);
 
+  function openRequestForm(product: Product) {
+    setRequestProduct(product);
+    setIsRequestSent(false);
+  }
+
+  function closeRequestForm() {
+    setRequestProduct(undefined);
+    setIsRequestSent(false);
+  }
+
+  function resetFilters() {
+    setMaxPrice('');
+    setClassFilter('');
+    setThicknessFilter('');
+    setProtectiveLayerFilter('');
+    setBevelFilter('');
+    setUnderlayFilter('');
+    setSort('newest');
+  }
+
   return (
     <PublicLayout className="catalog-page">
-      <section className="catalog-hero">
-        <div className="public-layout__container catalog-hero__inner">
-          <span className="home-page__eyebrow">Каталог</span>
-          <h1>{title}</h1>
-          <p>{description}</p>
-        </div>
-      </section>
-
       <section className="public-layout__container catalog-page__content" aria-label="Каталог товаров">
-        <nav className="catalog-category-nav" aria-label="Категории каталога">
-          <a className={`catalog-category-nav__link ${!currentCategory ? 'catalog-category-nav__link--active' : ''}`.trim()} href="/catalog/">
-            Все товары
-          </a>
-          {publishedCategories.map((category) => (
-            <a
-              className={`catalog-category-nav__link ${currentCategory?.id === category.id ? 'catalog-category-nav__link--active' : ''}`.trim()}
-              href={`/catalog/${category.slug}/`}
-              key={category.id}
-            >
-              {category.name}
+        <div className="catalog-page__shell">
+          <aside className="catalog-sidebar" aria-label="Навигация по каталогу">
+            <a className={`catalog-sidebar__all ${!currentCategory ? 'is-active' : ''}`.trim()} href="/catalog/">
+              Каталог
             </a>
-          ))}
-        </nav>
+            {productsByCategory.map(({ category, products }) => (
+              <section className="catalog-sidebar__section" key={category.id}>
+                <a className={`catalog-sidebar__category ${currentCategory?.id === category.id ? 'is-active' : ''}`.trim()} href={`/catalog/${category.slug}/`}>
+                  {category.name}
+                </a>
+                <div className="catalog-sidebar__products">
+                  {products.map((product) => (
+                    <a href={productPath(category.slug, product.slug)} key={product.id}>
+                      {product.name}
+                    </a>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </aside>
 
-        <div className="catalog-controls" role="search" aria-label="Фильтры каталога">
-          <label className="catalog-controls__field catalog-controls__field--search">
-            <span>Поиск</span>
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Название, бренд, характеристика"
-            />
-          </label>
+          <div className="catalog-page__main">
+            <div className="catalog-toolbar" role="search" aria-label="Фильтры каталога">
+              <div className="catalog-toolbar__heading">
+                <h1>{title}</h1>
+                <span aria-live="polite">{filteredProducts.length} товаров</span>
+              </div>
 
-          <label className="catalog-controls__field">
-            <span>Бейдж</span>
-            <select value={badgeId} onChange={(event) => setBadgeId(event.target.value)}>
-              <option value="">Все бейджи</option>
-              {activeBadges.map((badge) => (
-                <option value={badge.id} key={badge.id}>
-                  {badge.text}
-                </option>
-              ))}
-            </select>
-          </label>
+              <label className="catalog-controls__field">
+                <span>Цена до</span>
+                <input type="number" placeholder="1500" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} />
+              </label>
 
-          <label className="catalog-controls__field">
-            <span>Цена до</span>
-            <input type="number" placeholder="Например 1500" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} />
-          </label>
+              <label className="catalog-controls__field">
+                <span>Сортировка</span>
+                <select value={sort} onChange={(event) => setSort(event.target.value as ProductSort)}>
+                  {sortOptions.map((option) => (
+                    <option value={option.value} key={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
 
-          <label className="catalog-controls__field">
-            <span>Сортировка</span>
-            <select value={sort} onChange={(event) => setSort(event.target.value as ProductSort)}>
-              {sortOptions.map((option) => (
-                <option value={option.value} key={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
+            <p className="catalog-page__description">{description}</p>
 
-        <div className="catalog-page__summary" aria-live="polite">
-          Найдено товаров: <strong>{filteredProducts.length}</strong>
-        </div>
+            <div className="catalog-filter-panel" aria-label="Фильтры товаров">
+              <FilterGroup title="Фильтры у ламината">
+                <FilterSelect label="Класс" options={classOptions} value={classFilter} onChange={setClassFilter} />
+                <FilterSelect label="Толщина" options={filterOptions.laminate.thickness} value={thicknessFilter} onChange={setThicknessFilter} />
+              </FilterGroup>
+              <FilterGroup title="Фильтры у SPC">
+                <FilterSelect label="Класс" options={classOptions} value={classFilter} onChange={setClassFilter} />
+                <FilterSelect label="Толщина" options={filterOptions.spc.thickness} value={thicknessFilter} onChange={setThicknessFilter} />
+                <FilterSelect label="Защитный слой" options={filterOptions.spc.protectiveLayer} value={protectiveLayerFilter} onChange={setProtectiveLayerFilter} />
+                <FilterSelect label="Фаска" options={filterOptions.spc.yesNo} value={bevelFilter} onChange={setBevelFilter} />
+                <FilterSelect label="Встроенная подложка" options={filterOptions.spc.yesNo} value={underlayFilter} onChange={setUnderlayFilter} />
+              </FilterGroup>
+              <FilterGroup title="Фильтры у LVT">
+                <FilterSelect label="Класс" options={classOptions} value={classFilter} onChange={setClassFilter} />
+                <FilterSelect label="Толщина" options={filterOptions.lvt.thickness} value={thicknessFilter} onChange={setThicknessFilter} />
+                <FilterSelect label="Защитный слой" options={filterOptions.lvt.protectiveLayer} value={protectiveLayerFilter} onChange={setProtectiveLayerFilter} />
+              </FilterGroup>
+            </div>
 
-        {filteredProducts.length > 0 ? (
-          <div className="catalog-grid">
-            {filteredProducts.map((product) => {
-              const category = getCategoryById(product.categoryId);
-              return <ProductCard product={product} href={category ? productPath(category.slug, product.slug) : undefined} key={product.id} />;
-            })}
+            {filteredProducts.length > 0 ? (
+              <div className="catalog-grid">
+                {filteredProducts.map((product) => {
+                  const category = getCategoryById(product.categoryId);
+                  if (!category) return null;
+                  return <CatalogProductCard category={category} onWholesaleRequest={openRequestForm} product={product} key={product.id} />;
+                })}
+              </div>
+            ) : (
+              <div className="catalog-empty" role="status">
+                <h2>Товары не найдены</h2>
+                <p>Попробуйте изменить поисковый запрос, выбрать другой бейдж или перейти в другую категорию.</p>
+                <button
+                  className="catalog-empty__button"
+                  type="button"
+                  onClick={() => {
+                    resetFilters();
+                  }}
+                >
+                  Сбросить фильтры
+                </button>
+              </div>
+            )}
           </div>
-        ) : (
-          <div className="catalog-empty" role="status">
-            <h2>Товары не найдены</h2>
-            <p>Попробуйте изменить поисковый запрос, выбрать другой бейдж или перейти в другую категорию.</p>
-            <button
-              className="catalog-empty__button"
-              type="button"
-              onClick={() => {
-                setSearch('');
-                setBadgeId('');
-                setMaxPrice('');
-                setSort('newest');
-              }}
-            >
-              Сбросить фильтры
-            </button>
-          </div>
-        )}
+        </div>
       </section>
+
+      {requestProduct && (
+        <div className="catalog-request" role="dialog" aria-modal="true" aria-labelledby="catalog-request-title">
+          <button className="catalog-request__backdrop" type="button" aria-label="Закрыть форму" onClick={closeRequestForm} />
+          <form
+            className="catalog-request__form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setIsRequestSent(true);
+            }}
+          >
+            <button className="catalog-request__close" type="button" aria-label="Закрыть" onClick={closeRequestForm}>
+              ×
+            </button>
+            <span className="home-page__eyebrow">Оптовая цена</span>
+            <h2 id="catalog-request-title">Запросить условия</h2>
+            <p>{requestProduct.name}</p>
+            <label>
+              Имя
+              <input name="name" autoComplete="name" placeholder="Как к вам обращаться" />
+            </label>
+            <label>
+              Телефон
+              <input name="phone" type="tel" autoComplete="tel" placeholder="+7" required />
+            </label>
+            <button className="catalog-request__submit" type="submit">
+              Отправить заявку
+            </button>
+            {isRequestSent && <strong className="catalog-request__success">Заявка подготовлена. Менеджер свяжется с вами.</strong>}
+          </form>
+        </div>
+      )}
     </PublicLayout>
+  );
+}
+
+function CatalogProductCard({ category, onWholesaleRequest, product }: { category: Category; onWholesaleRequest: (product: Product) => void; product: Product }) {
+  const image = [...product.images].sort((left, right) => left.sortOrder - right.sortOrder)[0];
+  const brand = product.characteristics['бренд'] || product.name.split(' ')[0];
+  const collectionDecor = product.name.replace(brand, '').trim() || product.name;
+  const productClass = product.characteristics['класс'];
+  const thickness = product.characteristics['толщина'];
+  const params = [productClass ? `${productClass} класс` : undefined, thickness].filter(Boolean).join(' / ');
+  const href = productPath(category.slug, product.slug);
+
+  return (
+    <article className="catalog-product-card">
+      <a className="catalog-product-card__media" href={href} aria-label={product.name}>
+        {image ? <img src={image.url} alt={image.alt} loading="lazy" onError={handleImageFallback} /> : <div className="catalog-product-card__placeholder" />}
+      </a>
+      <div className="catalog-product-card__body">
+        <h3>
+          <a href={href}>{category.name} {brand}</a>
+        </h3>
+        <p>{collectionDecor}</p>
+        {params && <span className="catalog-product-card__params">{params}</span>}
+        <strong className="catalog-product-card__price">{formatPrice(product.retailPrice, product.priceUnit)}</strong>
+        <button className="catalog-product-card__wholesale" type="button" onClick={() => onWholesaleRequest(product)}>
+          Оптовая цена
+        </button>
+        <a className="catalog-product-card__calculate" href={href}>
+          Рассчитать стоимость
+        </a>
+      </div>
+    </article>
+  );
+}
+
+function FilterGroup({ children, title }: { children: ReactNode; title: string }) {
+  return (
+    <section className="catalog-filter-panel__group">
+      <h2>{title}</h2>
+      <div className="catalog-filter-panel__fields">{children}</div>
+    </section>
+  );
+}
+
+function FilterSelect({ label, onChange, options, value }: { label: string; onChange: (value: string) => void; options: string[]; value: string }) {
+  return (
+    <label className="catalog-filter-panel__field">
+      <span>{label}</span>
+      <select value={value} onChange={(event) => onChange(event.target.value)}>
+        <option value="">Все</option>
+        {options.map((option) => (
+          <option value={option} key={option}>
+            {option}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }

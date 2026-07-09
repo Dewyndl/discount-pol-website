@@ -17,7 +17,8 @@ describe('App smoke', () => {
     render(<App />);
 
     expect(screen.getByRole('heading', { name: /Каталог/i })).toBeInTheDocument();
-    expect(screen.getByLabelText(/Поиск/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Цена до/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Фильтры у ламината/i })).toBeInTheDocument();
   });
 
   it('renders product route with calculator', () => {
