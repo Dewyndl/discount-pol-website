@@ -967,8 +967,7 @@ textarea {
   padding: 0 16px 14px;
 }
 
-.catalog-sidebar__brand > summary,
-.catalog-sidebar__collection > summary {
+.catalog-sidebar__brand > summary {
   display: flex;
   justify-content: space-between;
   gap: 10px;
@@ -976,8 +975,7 @@ textarea {
   list-style: none;
 }
 
-.catalog-sidebar__brand > summary::-webkit-details-marker,
-.catalog-sidebar__collection > summary::-webkit-details-marker {
+.catalog-sidebar__brand > summary::-webkit-details-marker {
   display: none;
 }
 
@@ -988,16 +986,14 @@ textarea {
   line-height: 1.35;
 }
 
-.catalog-sidebar__brand > summary::after,
-.catalog-sidebar__collection > summary::after {
+.catalog-sidebar__brand > summary::after {
   content: "›";
   flex: 0 0 auto;
   color: #77736d;
   transition: transform 0.18s ease;
 }
 
-.catalog-sidebar__brand[open] > summary::after,
-.catalog-sidebar__collection[open] > summary::after {
+.catalog-sidebar__brand[open] > summary::after {
   transform: rotate(90deg);
 }
 
@@ -1008,32 +1004,11 @@ textarea {
 }
 
 .catalog-sidebar__collection {
-  display: grid;
-  gap: 6px;
+  display: block;
   padding-left: 12px;
-}
-
-.catalog-sidebar__collection > summary {
   color: #77736d;
   font-size: 13px;
   line-height: 1.25;
-}
-
-.catalog-sidebar__products {
-  display: grid;
-  gap: 5px;
-  padding-left: 12px;
-}
-
-.catalog-sidebar__products a {
-  color: #5e5a54;
-  font-size: 12px;
-  line-height: 1.25;
-  text-decoration: none;
-}
-
-.catalog-sidebar__products a:hover {
-  color: #d96b19;
 }
 
 .catalog-page__main {

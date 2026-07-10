@@ -102,12 +102,10 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
               acc.push(brand);
             }
 
-            let collection = brand.collections.find((item) => item.name === collectionName);
+            const collection = brand.collections.find((item) => item.name === collectionName);
             if (!collection) {
-              collection = { name: collectionName, products: [] };
-              brand.collections.push(collection);
+              brand.collections.push({ name: collectionName, products: [] });
             }
-            collection.products.push(product);
             return acc;
           }, []);
 
@@ -173,16 +171,7 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
                     <summary>{category.name} {brand.name}</summary>
                     <div className="catalog-sidebar__collections">
                       {brand.collections.map((collection) => (
-                        <details className="catalog-sidebar__collection" key={collection.name}>
-                          <summary>{collection.name}</summary>
-                          <div className="catalog-sidebar__products">
-                            {collection.products.map((product) => (
-                              <a href={productPath(category.slug, product.slug)} key={product.id}>
-                                {product.name}
-                              </a>
-                            ))}
-                          </div>
-                        </details>
+                        <span className="catalog-sidebar__collection" key={collection.name}>{collection.name}</span>
                       ))}
                     </div>
                   </details>
