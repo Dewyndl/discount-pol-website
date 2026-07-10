@@ -1,8 +1,8 @@
 'use client';
 
-import { Agentation } from 'agentation';
 import { useState } from 'react';
 
+import { AgentationMount } from '../components/AgentationMount';
 import { HomePage } from '../views/HomePage';
 import { AdminPage } from '../views/AdminPage';
 import { CatalogPage } from '../views/CatalogPage';
@@ -38,7 +38,7 @@ export function ClientApp({ initialPathname }: ClientAppProps) {
   return (
     <AppStateProvider>
       {page}
-      {isAgentationEnabled ? <Agentation endpoint="http://localhost:4747" /> : null}
+      {isAgentationEnabled ? <AgentationMount /> : null}
     </AppStateProvider>
   );
 }
