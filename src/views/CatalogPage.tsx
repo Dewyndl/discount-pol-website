@@ -41,8 +41,14 @@ function normalizeFilterValue(value?: string) {
   return value?.toLowerCase().replace(/\s+/g, '').replace('.', ',').replace(/,0(?=мм)/g, '') ?? '';
 }
 
+function getCharacteristic(product: Product, key: string) {
+  const normalizedKey = normalizeFilterValue(key);
+  const entry = Object.entries(product.characteristics).find(([name]) => normalizeFilterValue(name) === normalizedKey);
+  return entry?.[1];
+}
+
 function getProductBrand(product: Product) {
-  return product.characteristics.бренд || product.name.split(' ')[0] || 'Без бренда';
+  return getCharacteristic(product, 'бренд') || product.name.split(' ')[0] || 'Без бренда';
 }
 
 function getProductCollection(product: Product) {
@@ -76,13 +82,12 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
       });
 
       return nextProducts.filter((product) => {
-        const chars = product.characteristics;
-        const matchesClass = !classFilter || normalizeFilterValue(chars.класс) === normalizeFilterValue(classFilter);
-        const matchesThickness = !thicknessFilter || normalizeFilterValue(chars.толщина) === normalizeFilterValue(thicknessFilter);
+        const matchesClass = !classFilter || normalizeFilterValue(getCharacteristic(product, 'класс')) === normalizeFilterValue(classFilter);
+        const matchesThickness = !thicknessFilter || normalizeFilterValue(getCharacteristic(product, 'толщина')) === normalizeFilterValue(thicknessFilter);
         const matchesProtectiveLayer =
-          !protectiveLayerFilter || normalizeFilterValue(chars['защитный слой']) === normalizeFilterValue(protectiveLayerFilter);
-        const matchesBevel = !bevelFilter || normalizeFilterValue(chars.фаска) === normalizeFilterValue(bevelFilter);
-        const matchesUnderlay = !underlayFilter || normalizeFilterValue(chars['встроенная подложка']) === normalizeFilterValue(underlayFilter);
+          !protectiveLayerFilter || normalizeFilterValue(getCharacteristic(product, 'защитный слой')) === normalizeFilterValue(protectiveLayerFilter);
+        const matchesBevel = !bevelFilter || normalizeFilterValue(getCharacteristic(product, 'фаска')) === normalizeFilterValue(bevelFilter);
+        const matchesUnderlay = !underlayFilter || normalizeFilterValue(getCharacteristic(product, 'встроенная подложка')) === normalizeFilterValue(underlayFilter);
         return matchesClass && matchesThickness && matchesProtectiveLayer && matchesBevel && matchesUnderlay;
       });
     },
@@ -285,8 +290,8 @@ function CatalogProductCard({ category, onWholesaleRequest, product }: { categor
   const image = [...product.images].sort((left, right) => left.sortOrder - right.sortOrder)[0];
   const brand = getProductBrand(product);
   const collectionDecor = getProductCollection(product);
-  const productClass = product.characteristics['класс'];
-  const thickness = product.characteristics['толщина'];
+  const productClass = getCharacteristic(product, 'класс');
+  const thickness = getCharacteristic(product, 'толщина');
   const params = [productClass ? `${productClass} класс` : undefined, thickness].filter(Boolean).join(' / ');
   const href = productPath(category.slug, product.slug);
 

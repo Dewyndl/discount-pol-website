@@ -1,7 +1,11 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { App } from './App';
+
+afterEach(() => {
+  cleanup();
+});
 
 describe('App smoke', () => {
   it('renders the discount catalog home page', () => {
@@ -29,6 +33,29 @@ describe('App smoke', () => {
     expect(screen.getAllByRole('heading', { name: /Фильтры/i }).length).toBeGreaterThan(0);
     expect(screen.getByLabelText(/Толщина/i)).toBeInTheDocument();
     expect(screen.queryByLabelText(/Защитный слой/i)).not.toBeInTheDocument();
+  });
+
+  it('updates catalog results from filters and sorting', () => {
+    window.history.pushState({}, '', '/catalog/laminate/');
+    render(<App />);
+
+    const catalog = screen.getByLabelText('Каталог товаров');
+    expect(within(catalog).getByRole('heading', { name: /Ламинат Quick-Step/i })).toBeInTheDocument();
+    expect(within(catalog).getByRole('heading', { name: /Ламинат Egger/i })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Цена до/i), { target: { value: '1000' } });
+    expect(within(catalog).queryByRole('heading', { name: /Ламинат Quick-Step/i })).not.toBeInTheDocument();
+    expect(within(catalog).getByRole('heading', { name: /Ламинат Egger/i })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Цена до/i), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText(/Толщина/i), { target: { value: '10 мм' } });
+    expect(within(catalog).queryByRole('heading', { name: /Ламинат Quick-Step/i })).not.toBeInTheDocument();
+    expect(within(catalog).queryByRole('heading', { name: /Ламинат Egger/i })).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Толщина/i), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText(/Сортировка/i), { target: { value: 'price-asc' } });
+    const headings = within(catalog).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);
+    expect(headings[0]).toMatch(/Ламинат Egger/);
   });
 
   it('renders product route with calculator', () => {
