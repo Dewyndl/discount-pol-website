@@ -20,10 +20,14 @@ describe('App smoke', () => {
     window.history.pushState({}, '', '/catalog/');
     render(<App />);
 
+    const catalog = screen.getByLabelText('Каталог товаров');
     expect(screen.getByRole('heading', { name: /Каталог/i })).toBeInTheDocument();
     expect(screen.getByLabelText(/Цена до/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Сортировка/i)).toBeInTheDocument();
     expect(screen.queryByLabelText(/Толщина/i)).not.toBeInTheDocument();
+    expect(within(catalog).queryByText(/Розничная цена/i)).not.toBeInTheDocument();
+    expect(within(catalog).queryByText(/В наличии/i)).not.toBeInTheDocument();
+    expect(within(catalog).queryByText(/В упаковке/i)).not.toBeInTheDocument();
   });
 
   it('renders category route with matching filters', () => {

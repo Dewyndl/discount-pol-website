@@ -1200,9 +1200,15 @@ textarea {
   font-size: 13px;
 }
 
-.catalog-product-card__price {
+.catalog-product-card__price-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-top: auto;
   padding-top: 16px;
+}
+
+.catalog-product-card__price {
   color: #151515;
   font-size: 18px;
   line-height: 1.2;
@@ -1225,8 +1231,11 @@ textarea {
 
 .catalog-product-card__wholesale {
   border: 1px solid #151515;
+  min-height: 32px;
+  margin-top: 0;
   background: #fff;
   color: #151515;
+  font-size: 12px;
 }
 
 .catalog-product-card__calculate {

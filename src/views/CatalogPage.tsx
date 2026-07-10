@@ -306,10 +306,12 @@ function CatalogProductCard({ category, onWholesaleRequest, product }: { categor
         </h3>
         <p>{collectionDecor}</p>
         {params && <span className="catalog-product-card__params">{params}</span>}
-        <strong className="catalog-product-card__price">{formatPrice(product.retailPrice, product.priceUnit)}</strong>
-        <button className="catalog-product-card__wholesale" type="button" onClick={() => onWholesaleRequest(product)}>
-          Оптовая цена
-        </button>
+        <div className="catalog-product-card__price-row">
+          <strong className="catalog-product-card__price">{formatPrice(product.retailPrice, product.priceUnit)}</strong>
+          <button className="catalog-product-card__wholesale" type="button" onClick={() => onWholesaleRequest(product)}>
+            Оптовая цена
+          </button>
+        </div>
         <a className="catalog-product-card__calculate" href={href}>
           Рассчитать стоимость
         </a>
