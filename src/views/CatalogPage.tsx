@@ -37,7 +37,7 @@ const filterOptions = {
 };
 
 function normalizeFilterValue(value?: string) {
-  return value?.toLowerCase().replace(/\s+/g, '').replace('.', ',') ?? '';
+  return value?.toLowerCase().replace(/\s+/g, '').replace('.', ',').replace(/,0(?=мм)/g, '') ?? '';
 }
 
 export function CatalogPage({ categorySlug }: CatalogPageProps) {
