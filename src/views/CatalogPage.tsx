@@ -168,12 +168,12 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
                   {category.name}
                 </a>
                 {brands.map((brand) => (
-                  <div className="catalog-sidebar__brand" key={brand.name}>
-                    <span>{category.name} {brand.name}</span>
+                  <details className="catalog-sidebar__brand" key={brand.name}>
+                    <summary>{category.name} {brand.name}</summary>
                     <div className="catalog-sidebar__collections">
                       {brand.collections.map((collection) => (
-                        <div className="catalog-sidebar__collection" key={collection.name}>
-                          <span>{collection.name}</span>
+                        <details className="catalog-sidebar__collection" key={collection.name}>
+                          <summary>{collection.name}</summary>
                           <div className="catalog-sidebar__products">
                             {collection.products.map((product) => (
                               <a href={productPath(category.slug, product.slug)} key={product.id}>
@@ -181,10 +181,10 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
                               </a>
                             ))}
                           </div>
-                        </div>
+                        </details>
                       ))}
                     </div>
-                  </div>
+                  </details>
                 ))}
               </section>
             ))}
