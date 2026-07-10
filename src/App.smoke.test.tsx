@@ -12,13 +12,21 @@ describe('App smoke', () => {
     expect(screen.getByText(/Категории покрытий/i)).toBeInTheDocument();
   });
 
-  it('renders catalog route with filters', () => {
+  it('renders catalog route with global controls', () => {
     window.history.pushState({}, '', '/catalog/');
     render(<App />);
 
     expect(screen.getByRole('heading', { name: /Каталог/i })).toBeInTheDocument();
     expect(screen.getByLabelText(/Цена до/i)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /Фильтры у ламината/i })).not.toBeInTheDocument();
+  });
+
+  it('renders category route with matching filters', () => {
+    window.history.pushState({}, '', '/catalog/laminate/');
+    render(<App />);
+
     expect(screen.getByRole('heading', { name: /Фильтры у ламината/i })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /Фильтры у SPC/i })).not.toBeInTheDocument();
   });
 
   it('renders product route with calculator', () => {

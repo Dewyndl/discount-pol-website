@@ -87,6 +87,7 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
       })),
     [publishedCategories, publishedProducts],
   );
+  const activeFilterType = currentCategory?.slug;
 
   const title = currentCategory?.name ?? 'Каталог товаров';
   const description =
@@ -95,6 +96,16 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
   useEffect(() => {
     applySeo(currentCategory?.seoTitle ?? `${title} — Discount Pol`, currentCategory?.seoDescription ?? description);
   }, [currentCategory?.seoDescription, currentCategory?.seoTitle, description, title]);
+
+  useEffect(() => {
+    if (activeFilterType !== 'spc' && activeFilterType !== 'lvt') {
+      setProtectiveLayerFilter('');
+    }
+    if (activeFilterType !== 'spc') {
+      setBevelFilter('');
+      setUnderlayFilter('');
+    }
+  }, [activeFilterType]);
 
   function openRequestForm(product: Product) {
     setRequestProduct(product);
@@ -166,24 +177,32 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
 
             <p className="catalog-page__description">{description}</p>
 
-            <div className="catalog-filter-panel" aria-label="Фильтры товаров">
-              <FilterGroup title="Фильтры у ламината">
-                <FilterSelect label="Класс" options={classOptions} value={classFilter} onChange={setClassFilter} />
-                <FilterSelect label="Толщина" options={filterOptions.laminate.thickness} value={thicknessFilter} onChange={setThicknessFilter} />
-              </FilterGroup>
-              <FilterGroup title="Фильтры у SPC">
-                <FilterSelect label="Класс" options={classOptions} value={classFilter} onChange={setClassFilter} />
-                <FilterSelect label="Толщина" options={filterOptions.spc.thickness} value={thicknessFilter} onChange={setThicknessFilter} />
-                <FilterSelect label="Защитный слой" options={filterOptions.spc.protectiveLayer} value={protectiveLayerFilter} onChange={setProtectiveLayerFilter} />
-                <FilterSelect label="Фаска" options={filterOptions.spc.yesNo} value={bevelFilter} onChange={setBevelFilter} />
-                <FilterSelect label="Встроенная подложка" options={filterOptions.spc.yesNo} value={underlayFilter} onChange={setUnderlayFilter} />
-              </FilterGroup>
-              <FilterGroup title="Фильтры у LVT">
-                <FilterSelect label="Класс" options={classOptions} value={classFilter} onChange={setClassFilter} />
-                <FilterSelect label="Толщина" options={filterOptions.lvt.thickness} value={thicknessFilter} onChange={setThicknessFilter} />
-                <FilterSelect label="Защитный слой" options={filterOptions.lvt.protectiveLayer} value={protectiveLayerFilter} onChange={setProtectiveLayerFilter} />
-              </FilterGroup>
-            </div>
+            {activeFilterType && (
+              <div className="catalog-filter-panel" aria-label="Фильтры товаров">
+                {activeFilterType === 'laminate' && (
+                  <FilterGroup title="Фильтры у ламината">
+                    <FilterSelect label="Класс" options={classOptions} value={classFilter} onChange={setClassFilter} />
+                    <FilterSelect label="Толщина" options={filterOptions.laminate.thickness} value={thicknessFilter} onChange={setThicknessFilter} />
+                  </FilterGroup>
+                )}
+                {activeFilterType === 'spc' && (
+                  <FilterGroup title="Фильтры у SPC">
+                    <FilterSelect label="Класс" options={classOptions} value={classFilter} onChange={setClassFilter} />
+                    <FilterSelect label="Толщина" options={filterOptions.spc.thickness} value={thicknessFilter} onChange={setThicknessFilter} />
+                    <FilterSelect label="Защитный слой" options={filterOptions.spc.protectiveLayer} value={protectiveLayerFilter} onChange={setProtectiveLayerFilter} />
+                    <FilterSelect label="Фаска" options={filterOptions.spc.yesNo} value={bevelFilter} onChange={setBevelFilter} />
+                    <FilterSelect label="Встроенная подложка" options={filterOptions.spc.yesNo} value={underlayFilter} onChange={setUnderlayFilter} />
+                  </FilterGroup>
+                )}
+                {activeFilterType === 'lvt' && (
+                  <FilterGroup title="Фильтры у LVT">
+                    <FilterSelect label="Класс" options={classOptions} value={classFilter} onChange={setClassFilter} />
+                    <FilterSelect label="Толщина" options={filterOptions.lvt.thickness} value={thicknessFilter} onChange={setThicknessFilter} />
+                    <FilterSelect label="Защитный слой" options={filterOptions.lvt.protectiveLayer} value={protectiveLayerFilter} onChange={setProtectiveLayerFilter} />
+                  </FilterGroup>
+                )}
+              </div>
+            )}
 
             {filteredProducts.length > 0 ? (
               <div className="catalog-grid">
