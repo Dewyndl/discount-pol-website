@@ -40,6 +40,14 @@ function normalizeFilterValue(value?: string) {
   return value?.toLowerCase().replace(/\s+/g, '').replace('.', ',').replace(/,0(?=мм)/g, '') ?? '';
 }
 
+function getProductBrand(product: Product) {
+  return product.characteristics.бренд || product.name.split(' ')[0] || 'Без бренда';
+}
+
+function getProductCollection(product: Product) {
+  return product.name.replace(getProductBrand(product), '').trim() || product.name;
+}
+
 export function CatalogPage({ categorySlug }: CatalogPageProps) {
   const {
     selectors: { filterProducts, getCategoryById, publishedCategories, publishedProducts },
@@ -81,10 +89,29 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
   );
   const productsByCategory = useMemo(
     () =>
-      publishedCategories.map((category) => ({
-        category,
-        products: publishedProducts.filter((product) => product.categoryId === category.id),
-      })),
+      publishedCategories.map((category) => {
+        const brands = publishedProducts
+          .filter((product) => product.categoryId === category.id)
+          .reduce<Array<{ name: string; collections: Array<{ name: string; products: Product[] }> }>>((acc, product) => {
+            const brandName = getProductBrand(product);
+            const collectionName = getProductCollection(product);
+            let brand = acc.find((item) => item.name === brandName);
+            if (!brand) {
+              brand = { name: brandName, collections: [] };
+              acc.push(brand);
+            }
+
+            let collection = brand.collections.find((item) => item.name === collectionName);
+            if (!collection) {
+              collection = { name: collectionName, products: [] };
+              brand.collections.push(collection);
+            }
+            collection.products.push(product);
+            return acc;
+          }, []);
+
+        return { category, brands };
+      }),
     [publishedCategories, publishedProducts],
   );
   const activeFilterType = currentCategory?.slug;
@@ -135,18 +162,30 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
             <a className={`catalog-sidebar__all ${!currentCategory ? 'is-active' : ''}`.trim()} href="/catalog/">
               Каталог
             </a>
-            {productsByCategory.map(({ category, products }) => (
+            {productsByCategory.map(({ category, brands }) => (
               <section className="catalog-sidebar__section" key={category.id}>
                 <a className={`catalog-sidebar__category ${currentCategory?.id === category.id ? 'is-active' : ''}`.trim()} href={`/catalog/${category.slug}/`}>
                   {category.name}
                 </a>
-                <div className="catalog-sidebar__products">
-                  {products.map((product) => (
-                    <a href={productPath(category.slug, product.slug)} key={product.id}>
-                      {product.name}
-                    </a>
-                  ))}
-                </div>
+                {brands.map((brand) => (
+                  <div className="catalog-sidebar__brand" key={brand.name}>
+                    <span>{category.name} {brand.name}</span>
+                    <div className="catalog-sidebar__collections">
+                      {brand.collections.map((collection) => (
+                        <div className="catalog-sidebar__collection" key={collection.name}>
+                          <span>{collection.name}</span>
+                          <div className="catalog-sidebar__products">
+                            {collection.products.map((product) => (
+                              <a href={productPath(category.slug, product.slug)} key={product.id}>
+                                {product.name}
+                              </a>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </section>
             ))}
           </aside>
@@ -268,8 +307,8 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
 
 function CatalogProductCard({ category, onWholesaleRequest, product }: { category: Category; onWholesaleRequest: (product: Product) => void; product: Product }) {
   const image = [...product.images].sort((left, right) => left.sortOrder - right.sortOrder)[0];
-  const brand = product.characteristics['бренд'] || product.name.split(' ')[0];
-  const collectionDecor = product.name.replace(brand, '').trim() || product.name;
+  const brand = getProductBrand(product);
+  const collectionDecor = getProductCollection(product);
   const productClass = product.characteristics['класс'];
   const thickness = product.characteristics['толщина'];
   const params = [productClass ? `${productClass} класс` : undefined, thickness].filter(Boolean).join(' / ');

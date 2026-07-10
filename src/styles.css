@@ -963,15 +963,53 @@ textarea {
   border-bottom: 1px solid #e8e8e8;
 }
 
+.catalog-sidebar__brand {
+  padding: 0 16px 14px;
+}
+
+.catalog-sidebar__brand > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: #5b5650;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.catalog-sidebar__brand > span::after {
+  content: "›";
+  color: #77736d;
+  transform: rotate(90deg);
+}
+
+.catalog-sidebar__collections {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.catalog-sidebar__collection {
+  display: grid;
+  gap: 6px;
+  padding-left: 12px;
+}
+
+.catalog-sidebar__collection > span {
+  color: #77736d;
+  font-size: 13px;
+  line-height: 1.25;
+}
+
 .catalog-sidebar__products {
   display: grid;
-  gap: 10px;
-  padding: 0 16px 18px;
+  gap: 5px;
+  padding-left: 12px;
 }
 
 .catalog-sidebar__products a {
   color: #5e5a54;
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.25;
   text-decoration: none;
 }
