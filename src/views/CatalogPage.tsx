@@ -19,6 +19,7 @@ const sortOptions: Array<{ value: ProductSort; label: string }> = [
   { value: 'price-desc', label: 'Цена по убыванию' },
   { value: 'name', label: 'По названию' },
 ];
+type FilterOption = string | { value: string; label: string };
 
 const classOptions = ['32', '33', '34'];
 const filterOptions = {
@@ -196,52 +197,38 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
                 <h1>{title}</h1>
                 <span aria-live="polite">{filteredProducts.length} товаров</span>
               </div>
-
-              <label className="catalog-controls__field">
-                <span>Цена до</span>
-                <input type="number" placeholder="1500" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} />
-              </label>
-
-              <label className="catalog-controls__field">
-                <span>Сортировка</span>
-                <select value={sort} onChange={(event) => setSort(event.target.value as ProductSort)}>
-                  {sortOptions.map((option) => (
-                    <option value={option.value} key={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
             </div>
 
             <p className="catalog-page__description">{description}</p>
 
-            {activeFilterType && (
-              <div className="catalog-filter-panel" aria-label="Фильтры товаров">
+            <div className="catalog-filter-panel" aria-label="Фильтры товаров">
+              <FilterGroup title="Фильтры">
+                <FilterNumber label="Цена до" placeholder="1500" value={maxPrice} onChange={setMaxPrice} />
+                <FilterSelect label="Сортировка" options={sortOptions} value={sort} onChange={(value) => setSort(value as ProductSort)} />
                 {activeFilterType === 'laminate' && (
-                  <FilterGroup title="Фильтры у ламината">
+                  <>
                     <FilterSelect label="Класс" options={classOptions} value={classFilter} onChange={setClassFilter} />
                     <FilterSelect label="Толщина" options={filterOptions.laminate.thickness} value={thicknessFilter} onChange={setThicknessFilter} />
-                  </FilterGroup>
+                  </>
                 )}
                 {activeFilterType === 'spc' && (
-                  <FilterGroup title="Фильтры у SPC">
+                  <>
                     <FilterSelect label="Класс" options={classOptions} value={classFilter} onChange={setClassFilter} />
                     <FilterSelect label="Толщина" options={filterOptions.spc.thickness} value={thicknessFilter} onChange={setThicknessFilter} />
                     <FilterSelect label="Защитный слой" options={filterOptions.spc.protectiveLayer} value={protectiveLayerFilter} onChange={setProtectiveLayerFilter} />
                     <FilterSelect label="Фаска" options={filterOptions.spc.yesNo} value={bevelFilter} onChange={setBevelFilter} />
                     <FilterSelect label="Встроенная подложка" options={filterOptions.spc.yesNo} value={underlayFilter} onChange={setUnderlayFilter} />
-                  </FilterGroup>
+                  </>
                 )}
                 {activeFilterType === 'lvt' && (
-                  <FilterGroup title="Фильтры у LVT">
+                  <>
                     <FilterSelect label="Класс" options={classOptions} value={classFilter} onChange={setClassFilter} />
                     <FilterSelect label="Толщина" options={filterOptions.lvt.thickness} value={thicknessFilter} onChange={setThicknessFilter} />
                     <FilterSelect label="Защитный слой" options={filterOptions.lvt.protectiveLayer} value={protectiveLayerFilter} onChange={setProtectiveLayerFilter} />
-                  </FilterGroup>
+                  </>
                 )}
-              </div>
-            )}
+              </FilterGroup>
+            </div>
 
             {filteredProducts.length > 0 ? (
               <div className="catalog-grid">
@@ -346,15 +333,24 @@ function FilterGroup({ children, title }: { children: ReactNode; title: string }
   );
 }
 
-function FilterSelect({ label, onChange, options, value }: { label: string; onChange: (value: string) => void; options: string[]; value: string }) {
+function FilterNumber({ label, onChange, placeholder, value }: { label: string; onChange: (value: string) => void; placeholder?: string; value: string }) {
+  return (
+    <label className="catalog-filter-panel__field">
+      <span>{label}</span>
+      <input type="number" placeholder={placeholder} value={value} onChange={(event) => onChange(event.target.value)} />
+    </label>
+  );
+}
+
+function FilterSelect({ label, onChange, options, value }: { label: string; onChange: (value: string) => void; options: FilterOption[]; value: string }) {
   return (
     <label className="catalog-filter-panel__field">
       <span>{label}</span>
       <select value={value} onChange={(event) => onChange(event.target.value)}>
-        <option value="">Все</option>
+        {label !== 'Сортировка' && <option value="">Все</option>}
         {options.map((option) => (
-          <option value={option} key={option}>
-            {option}
+          <option value={typeof option === 'string' ? option : option.value} key={typeof option === 'string' ? option : option.value}>
+            {typeof option === 'string' ? option : option.label}
           </option>
         ))}
       </select>

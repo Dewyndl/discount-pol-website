@@ -1042,9 +1042,7 @@ textarea {
 
 .catalog-toolbar {
   display: grid;
-  grid-template-columns: minmax(220px, 1fr) minmax(150px, 180px) minmax(190px, 230px);
-  align-items: end;
-  gap: 12px;
+  grid-template-columns: minmax(220px, 1fr);
   padding: 18px 24px;
   border-right: 1px solid #e8e8e8;
   border-bottom: 1px solid #e8e8e8;
@@ -1102,18 +1100,6 @@ textarea {
   font: inherit;
 }
 
-.catalog-toolbar .catalog-controls__field span {
-  font-size: 12px;
-}
-
-.catalog-toolbar .catalog-controls__field input,
-.catalog-toolbar .catalog-controls__field select {
-  min-height: 38px;
-  border-radius: 0;
-  border-color: #dddddd;
-  background: #fff;
-}
-
 .catalog-page__description {
   max-width: 760px;
   margin: 18px 24px 0;
@@ -1123,39 +1109,56 @@ textarea {
 
 .catalog-filter-panel {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-  margin: 18px 24px 0;
-  padding: 18px;
-  background: #f9f9f9;
+  margin: 12px 24px 0;
+  padding: 12px;
+  border: 1px solid #e8e8e8;
+  background: #fbfbfb;
 }
 
 .catalog-filter-panel__group h2 {
-  margin: 0 0 12px;
-  font-size: 14px;
+  margin: 0 0 8px;
+  color: #151515;
+  font-size: 12px;
+  line-height: 1.2;
 }
 
 .catalog-filter-panel__fields {
-  display: grid;
-  gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: end;
 }
 
 .catalog-filter-panel__field {
   display: grid;
-  grid-template-columns: minmax(92px, 0.8fr) minmax(120px, 1.2fr);
-  align-items: center;
-  gap: 10px;
+  gap: 4px;
+  flex: 0 1 150px;
   color: #151515;
-  font-size: 13px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
 }
 
+.catalog-filter-panel__field input,
 .catalog-filter-panel__field select {
   min-width: 0;
-  min-height: 34px;
+  width: 100%;
+  min-height: 30px;
+  box-sizing: border-box;
   border: 1px solid #dddddd;
-  padding: 0 8px;
+  border-radius: 0;
+  padding: 0 7px;
   background: #fff;
   color: #151515;
+  font-size: 12px;
+}
+
+.catalog-filter-panel__field:first-child {
+  flex-basis: 96px;
+}
+
+.catalog-filter-panel__field:nth-child(2) {
+  flex-basis: 178px;
 }
 
 .catalog-grid {
