@@ -446,7 +446,7 @@ textarea {
 }
 
 .public-layout__container {
-  width: min(1180px, calc(100% - 32px));
+  width: min(1360px, calc(100% - 32px));
   margin-inline: auto;
 }
 
@@ -904,7 +904,8 @@ textarea {
 }
 
 .catalog-page__content {
-  max-width: 1440px;
+  width: min(1480px, calc(100% - 32px));
+  max-width: none;
   margin-top: 24px;
 }
 
