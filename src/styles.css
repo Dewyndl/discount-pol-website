@@ -1337,8 +1337,14 @@ textarea {
 }
 
 .catalog-product-card__action--buy {
-  background: #4f3322;
+  border-color: #d96b19;
+  background: #d96b19;
   color: #fff;
+}
+
+.catalog-product-card__action--buy:hover {
+  border-color: #b95712;
+  background: #b95712;
 }
 
 .catalog-request {

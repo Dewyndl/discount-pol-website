@@ -180,7 +180,7 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
                       {brand.collections.map((collection) => (
                         <a
                           className="catalog-sidebar__collection"
-                          href={`/catalog/#product-${collection.products[0].slug}`}
+                          href={`/catalog/${category.slug}#product-${collection.products[0].slug}`}
                           key={collection.name}
                         >
                           {collection.name}
