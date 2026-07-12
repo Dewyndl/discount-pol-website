@@ -109,7 +109,9 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
 
             const collection = brand.collections.find((item) => item.name === collectionName);
             if (!collection) {
-              brand.collections.push({ name: collectionName, products: [] });
+              brand.collections.push({ name: collectionName, products: [product] });
+            } else {
+              collection.products.push(product);
             }
             return acc;
           }, []);
@@ -176,7 +178,13 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
                     <summary>{category.name} {brand.name}</summary>
                     <div className="catalog-sidebar__collections">
                       {brand.collections.map((collection) => (
-                        <span className="catalog-sidebar__collection" key={collection.name}>{collection.name}</span>
+                        <a
+                          className="catalog-sidebar__collection"
+                          href={`/catalog/#product-${collection.products[0].slug}`}
+                          key={collection.name}
+                        >
+                          {collection.name}
+                        </a>
                       ))}
                     </div>
                   </details>
@@ -296,7 +304,7 @@ function CatalogProductCard({ category, onWholesaleRequest, product }: { categor
   const href = productPath(category.slug, product.slug);
 
   return (
-    <article className="catalog-product-card">
+    <article className="catalog-product-card" id={`product-${product.slug}`}>
       <a className="catalog-product-card__media" href={href} aria-label={product.name}>
         {image ? <img src={image.url} alt={image.alt} loading="lazy" onError={handleImageFallback} /> : <div className="catalog-product-card__placeholder" />}
       </a>
@@ -315,6 +323,14 @@ function CatalogProductCard({ category, onWholesaleRequest, product }: { categor
         <a className="catalog-product-card__calculate" href={href}>
           Рассчитать стоимость
         </a>
+        <div className="catalog-product-card__actions">
+          <a className="catalog-product-card__action catalog-product-card__action--calculate" href={href}>
+            В корзину
+          </a>
+          <button className="catalog-product-card__action catalog-product-card__action--buy" type="button" onClick={() => onWholesaleRequest(product)}>
+            Купить
+          </button>
+        </div>
       </div>
     </article>
   );
