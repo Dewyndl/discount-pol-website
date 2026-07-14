@@ -10,7 +10,24 @@ export const uploadsDir = path.join(dataDir, 'uploads');
 
 function mergeState(value: unknown): AdminState {
   if (!value || typeof value !== 'object') return defaultAdminState;
-  return { ...defaultAdminState, ...(value as Partial<AdminState>) };
+  const saved = value as Partial<AdminState>;
+  const savedProducts = Array.isArray(saved.products) ? saved.products : defaultAdminState.products;
+  const seedProductsById = new Map(defaultAdminState.products.map((product) => [product.id, product]));
+
+  return {
+    ...defaultAdminState,
+    ...saved,
+    brands: Array.isArray(saved.brands) ? saved.brands : defaultAdminState.brands,
+    collections: Array.isArray(saved.collections) ? saved.collections : defaultAdminState.collections,
+    products: savedProducts.map((product) => {
+      const seedProduct = seedProductsById.get(product.id);
+      return {
+        ...product,
+        brandId: product.brandId ?? seedProduct?.brandId,
+        collectionId: product.collectionId ?? seedProduct?.collectionId,
+      };
+    }),
+  };
 }
 
 export async function readContentState(): Promise<AdminState> {

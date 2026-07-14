@@ -47,16 +47,9 @@ function getCharacteristic(product: Product, key: string) {
   return entry?.[1];
 }
 
-function getProductBrand(product: Product) {
-  return getCharacteristic(product, 'бренд') || product.name.split(' ')[0] || 'Без бренда';
-}
-
-function getProductCollection(product: Product) {
-  return product.name.replace(getProductBrand(product), '').trim() || product.name;
-}
-
 export function CatalogPage({ categorySlug }: CatalogPageProps) {
   const {
+    state,
     selectors: { filterProducts, getCategoryById, publishedCategories, publishedProducts },
   } = useAppState();
   const [sort, setSort] = useState<ProductSort>('newest');
@@ -68,8 +61,24 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
   const [underlayFilter, setUnderlayFilter] = useState('');
   const [requestProduct, setRequestProduct] = useState<Product>();
   const [isRequestSent, setIsRequestSent] = useState(false);
+  const [expandedCategoryIds, setExpandedCategoryIds] = useState<string[]>(categorySlug ? publishedCategories.filter((category) => category.slug === categorySlug).map((category) => category.id) : publishedCategories.map((category) => category.id));
+  const [expandedBrandIds, setExpandedBrandIds] = useState<string[]>([]);
 
   const currentCategory = categorySlug ? publishedCategories.find((category) => category.slug === categorySlug) : undefined;
+  const hierarchyParams = typeof window === 'undefined' ? new URLSearchParams() : new URLSearchParams(window.location.search);
+  const selectedBrand = state.brands.find((brand) => brand.slug === hierarchyParams.get('brand'));
+  const selectedCollection = state.collections.find((collection) => collection.slug === hierarchyParams.get('collection'));
+
+  useEffect(() => {
+    if (!currentCategory) return;
+    setExpandedCategoryIds((ids) => ids.includes(currentCategory.id) ? ids : [...ids, currentCategory.id]);
+  }, [currentCategory]);
+
+  useEffect(() => {
+    const brandId = selectedBrand?.id ?? selectedCollection?.brandId;
+    if (!brandId) return;
+    setExpandedBrandIds((ids) => ids.includes(brandId) ? ids : [...ids, brandId]);
+  }, [selectedBrand?.id, selectedCollection?.brandId]);
 
   if (categorySlug && !currentCategory) return <NotFoundPage />;
 
@@ -82,45 +91,47 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
       });
 
       return nextProducts.filter((product) => {
+        const matchesBrand = !selectedBrand || product.brandId === selectedBrand.id;
+        const matchesCollection = !selectedCollection || product.collectionId === selectedCollection.id;
         const matchesClass = !classFilter || normalizeFilterValue(getCharacteristic(product, 'класс')) === normalizeFilterValue(classFilter);
         const matchesThickness = !thicknessFilter || normalizeFilterValue(getCharacteristic(product, 'толщина')) === normalizeFilterValue(thicknessFilter);
         const matchesProtectiveLayer =
           !protectiveLayerFilter || normalizeFilterValue(getCharacteristic(product, 'защитный слой')) === normalizeFilterValue(protectiveLayerFilter);
         const matchesBevel = !bevelFilter || normalizeFilterValue(getCharacteristic(product, 'фаска')) === normalizeFilterValue(bevelFilter);
         const matchesUnderlay = !underlayFilter || normalizeFilterValue(getCharacteristic(product, 'встроенная подложка')) === normalizeFilterValue(underlayFilter);
-        return matchesClass && matchesThickness && matchesProtectiveLayer && matchesBevel && matchesUnderlay;
+        return matchesBrand && matchesCollection && matchesClass && matchesThickness && matchesProtectiveLayer && matchesBevel && matchesUnderlay;
       });
     },
-    [classFilter, currentCategory?.id, bevelFilter, filterProducts, maxPrice, protectiveLayerFilter, sort, thicknessFilter, underlayFilter],
+    [classFilter, currentCategory?.id, bevelFilter, filterProducts, maxPrice, protectiveLayerFilter, selectedBrand, selectedCollection, sort, thicknessFilter, underlayFilter],
   );
-  const productsByCategory = useMemo(
-    () =>
-      publishedCategories.map((category) => {
-        const brands = publishedProducts
-          .filter((product) => product.categoryId === category.id)
-          .reduce<Array<{ name: string; collections: Array<{ name: string; products: Product[] }> }>>((acc, product) => {
-            const brandName = getProductBrand(product);
-            const collectionName = getProductCollection(product);
-            let brand = acc.find((item) => item.name === brandName);
-            if (!brand) {
-              brand = { name: brandName, collections: [] };
-              acc.push(brand);
-            }
-
-            const collection = brand.collections.find((item) => item.name === collectionName);
-            if (!collection) {
-              brand.collections.push({ name: collectionName, products: [product] });
-            } else {
-              collection.products.push(product);
-            }
-            return acc;
-          }, []);
-
-        return { category, brands };
-      }),
-    [publishedCategories, publishedProducts],
-  );
+  const productsByCategory = useMemo(() => publishedCategories.map((category) => ({
+    category,
+    brands: state.brands
+      .filter((brand) => brand.categoryId === category.id && brand.isPublished)
+      .sort((left, right) => left.sortOrder - right.sortOrder)
+      .map((brand) => ({
+        ...brand,
+        collections: state.collections
+          .filter((collection) => collection.brandId === brand.id && collection.isPublished)
+          .sort((left, right) => left.sortOrder - right.sortOrder)
+          .map((collection) => ({ ...collection, products: publishedProducts.filter((product) => product.collectionId === collection.id) }))
+          .filter((collection) => collection.products.length > 0),
+      }))
+      .filter((brand) => brand.collections.length > 0),
+  })), [publishedCategories, publishedProducts, state.brands, state.collections]);
   const activeFilterType = currentCategory?.slug;
+  const categoryBrands = currentCategory
+    ? state.brands
+      .filter((brand) => brand.categoryId === currentCategory.id && brand.isPublished)
+      .sort((left, right) => left.sortOrder - right.sortOrder)
+      .filter((brand) => publishedProducts.some((product) => product.brandId === brand.id))
+    : [];
+  const brandCollections = selectedBrand
+    ? state.collections
+      .filter((collection) => collection.brandId === selectedBrand.id && collection.isPublished)
+      .sort((left, right) => left.sortOrder - right.sortOrder)
+      .filter((collection) => publishedProducts.some((product) => product.collectionId === collection.id))
+    : [];
 
   const title = currentCategory?.name ?? 'Каталог товаров';
   const description =
@@ -170,25 +181,19 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
             </a>
             {productsByCategory.map(({ category, brands }) => (
               <section className="catalog-sidebar__section" key={category.id}>
-                <a className={`catalog-sidebar__category ${currentCategory?.id === category.id ? 'is-active' : ''}`.trim()} href={`/catalog/${category.slug}/`}>
-                  {category.name}
-                </a>
-                {brands.map((brand) => (
-                  <details className="catalog-sidebar__brand" key={brand.name}>
-                    <summary>{category.name} {brand.name}</summary>
-                    <div className="catalog-sidebar__collections">
-                      {brand.collections.map((collection) => (
-                        <a
-                          className="catalog-sidebar__collection"
-                          href={`/catalog/${category.slug}#product-${collection.products[0].slug}`}
-                          key={collection.name}
-                        >
-                          {collection.name}
-                        </a>
-                      ))}
-                    </div>
-                  </details>
-                ))}
+                <div className={`catalog-sidebar__category-row ${currentCategory?.id === category.id ? 'is-active' : ''}`.trim()}>
+                  <a className="catalog-sidebar__category" href={`/catalog/${category.slug}/`}>{category.name}</a>
+                  {brands.length > 0 && <button className="catalog-sidebar__toggle" type="button" aria-label={`${expandedCategoryIds.includes(category.id) ? 'Свернуть' : 'Развернуть'} категорию ${category.name}`} aria-expanded={expandedCategoryIds.includes(category.id)} onClick={() => setExpandedCategoryIds((ids) => ids.includes(category.id) ? ids.filter((id) => id !== category.id) : [...ids, category.id])}>›</button>}
+                </div>
+                {expandedCategoryIds.includes(category.id) && brands.map((brand) => <div className="catalog-sidebar__brand" key={brand.id}>
+                  <div className={`catalog-sidebar__brand-row ${selectedBrand?.id === brand.id || selectedCollection?.brandId === brand.id ? 'is-active' : ''}`.trim()}>
+                    <a className="catalog-sidebar__brand-link" href={`/catalog/${category.slug}/?brand=${brand.slug}`}>{brand.name}</a>
+                    <button className="catalog-sidebar__brand-toggle" type="button" aria-label={`${expandedBrandIds.includes(brand.id) ? 'Свернуть' : 'Развернуть'} бренд ${brand.name}`} aria-expanded={expandedBrandIds.includes(brand.id)} onClick={() => setExpandedBrandIds((ids) => ids.includes(brand.id) ? ids.filter((id) => id !== brand.id) : [...ids, brand.id])}>›</button>
+                  </div>
+                  {expandedBrandIds.includes(brand.id) && <div className="catalog-sidebar__collections">
+                    {brand.collections.map((collection) => <a className="catalog-sidebar__collection" href={`/catalog/${category.slug}/?collection=${collection.slug}`} key={collection.id}>{collection.name}</a>)}
+                  </div>}
+                </div>)}
               </section>
             ))}
           </aside>
@@ -202,6 +207,35 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
             </div>
 
             <p className="catalog-page__description">{description}</p>
+
+            {currentCategory && !selectedBrand && !selectedCollection && categoryBrands.length > 0 && (
+              <section className="catalog-hierarchy" aria-labelledby="catalog-brands-title">
+                <div className="catalog-hierarchy__header">
+                  <h2 id="catalog-brands-title">Бренды {currentCategory.name}</h2>
+                </div>
+                <div className="catalog-hierarchy__grid">
+                  {categoryBrands.map((brand) => {
+                    const count = publishedProducts.filter((product) => product.brandId === brand.id).length;
+                    return <a className="catalog-hierarchy__card" href={`/catalog/${currentCategory.slug}/?brand=${brand.slug}`} key={brand.id}><strong className="catalog-hierarchy__card-title">{brand.name}{brand.icon && <img src={brand.icon} alt="" onError={handleImageFallback} />}</strong><span>{count} {count === 1 ? 'товар' : 'товаров'} →</span></a>;
+                  })}
+                </div>
+              </section>
+            )}
+
+            {currentCategory && selectedBrand && !selectedCollection && brandCollections.length > 0 && (
+              <section className="catalog-hierarchy" aria-labelledby="catalog-collections-title">
+                <div className="catalog-hierarchy__header">
+                  <span className="home-page__eyebrow">{selectedBrand.name}</span>
+                  <h2 id="catalog-collections-title">Коллекции</h2>
+                </div>
+                <div className="catalog-hierarchy__grid">
+                  {brandCollections.map((collection) => {
+                    const count = publishedProducts.filter((product) => product.collectionId === collection.id).length;
+                    return <a className="catalog-hierarchy__card" href={`/catalog/${currentCategory.slug}/?collection=${collection.slug}`} key={collection.id}><strong className="catalog-hierarchy__card-title">{collection.name}{collection.icon && <img src={collection.icon} alt="" onError={handleImageFallback} />}</strong><span>{count} {count === 1 ? 'товар' : 'товаров'} →</span></a>;
+                  })}
+                </div>
+              </section>
+            )}
 
             <div className="catalog-filter-panel" aria-label="Фильтры товаров">
               <FilterGroup title="Фильтры">
@@ -237,7 +271,7 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
                 {filteredProducts.map((product) => {
                   const category = getCategoryById(product.categoryId);
                   if (!category) return null;
-                  return <CatalogProductCard category={category} onWholesaleRequest={openRequestForm} product={product} key={product.id} />;
+                  return <CatalogProductCard brandName={state.brands.find((brand) => brand.id === product.brandId)?.name} category={category} collectionName={state.collections.find((collection) => collection.id === product.collectionId)?.name} onWholesaleRequest={openRequestForm} product={product} key={product.id} />;
                 })}
               </div>
             ) : (
@@ -294,10 +328,8 @@ export function CatalogPage({ categorySlug }: CatalogPageProps) {
   );
 }
 
-function CatalogProductCard({ category, onWholesaleRequest, product }: { category: Category; onWholesaleRequest: (product: Product) => void; product: Product }) {
+function CatalogProductCard({ brandName, category, collectionName, onWholesaleRequest, product }: { brandName?: string; category: Category; collectionName?: string; onWholesaleRequest: (product: Product) => void; product: Product }) {
   const image = [...product.images].sort((left, right) => left.sortOrder - right.sortOrder)[0];
-  const brand = getProductBrand(product);
-  const collectionDecor = getProductCollection(product);
   const productClass = getCharacteristic(product, 'класс');
   const thickness = getCharacteristic(product, 'толщина');
   const params = [productClass ? `${productClass} класс` : undefined, thickness].filter(Boolean).join(' / ');
@@ -310,9 +342,9 @@ function CatalogProductCard({ category, onWholesaleRequest, product }: { categor
       </a>
       <div className="catalog-product-card__body">
         <h3>
-          <a href={href}>{category.name} {brand}</a>
+          <a href={href}>{category.name} {brandName ?? 'Без бренда'}</a>
         </h3>
-        <p>{collectionDecor}</p>
+        {collectionName && <p>{collectionName}</p>}
         {params && <span className="catalog-product-card__params">{params}</span>}
         <div className="catalog-product-card__price-row">
           <strong className="catalog-product-card__price">{formatPrice(product.retailPrice, product.priceUnit)}</strong>

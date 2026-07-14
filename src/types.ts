@@ -21,6 +21,26 @@ export interface Category {
   sortOrder: number;
 }
 
+export interface Brand {
+  id: string;
+  categoryId: string;
+  name: string;
+  slug: string;
+  icon?: string;
+  isPublished: boolean;
+  sortOrder: number;
+}
+
+export interface Collection {
+  id: string;
+  brandId: string;
+  name: string;
+  slug: string;
+  icon?: string;
+  isPublished: boolean;
+  sortOrder: number;
+}
+
 export interface ProductImage {
   id: string;
   url: string;
@@ -33,6 +53,8 @@ export interface Product {
   name: string;
   slug: string;
   categoryId: string;
+  brandId?: string;
+  collectionId?: string;
   shortDescription: string;
   description: string;
   retailPrice: number;

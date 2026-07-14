@@ -91,9 +91,9 @@ function buildSelectors(state: AdminState): AppStateSelectors {
   return selectors;
 }
 
-export function AppStateProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AdminState>(defaultAdminState);
-  const [isLoading, setIsLoading] = useState(true);
+export function AppStateProvider({ children, initialState }: { children: ReactNode; initialState?: AdminState }) {
+  const [state, setState] = useState<AdminState>(initialState ?? defaultAdminState);
+  const [isLoading, setIsLoading] = useState(!initialState);
   const [error, setError] = useState<string>();
   const selectors = useMemo(() => buildSelectors(state), [state]);
 
@@ -112,8 +112,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
-    void loadState();
-  }, []);
+    if (!initialState) void loadState();
+  }, [initialState]);
 
   const value = useMemo<AppStateContextValue>(
     () => ({

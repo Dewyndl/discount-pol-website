@@ -17,6 +17,7 @@ interface ProductPageProps {
 
 export function ProductPage({ categorySlug, productSlug }: ProductPageProps) {
   const {
+    state,
     selectors: { getBadgesByIds, getCategoryById, getCategoryBySlug, getProductBySlug, getProductsByCategory },
   } = useAppState();
   const [activeImageId, setActiveImageId] = useState<string>();
@@ -26,6 +27,8 @@ export function ProductPage({ categorySlug, productSlug }: ProductPageProps) {
   const routeCategory = getCategoryBySlug(categorySlug);
   const product = getProductBySlug(productSlug);
   const productCategory = product ? getCategoryById(product.categoryId) : undefined;
+  const productBrand = product ? state.brands.find((brand) => brand.id === product.brandId) : undefined;
+  const productCollection = product ? state.collections.find((collection) => collection.id === product.collectionId) : undefined;
   const isValidRoute = product && routeCategory && product.categoryId === routeCategory.id;
 
   const images = useMemo(() => [...(product?.images ?? [])].sort((left, right) => left.sortOrder - right.sortOrder), [product?.images]);
@@ -67,6 +70,8 @@ export function ProductPage({ categorySlug, productSlug }: ProductPageProps) {
           <a href="/catalog/">Каталог</a>
           <span aria-hidden="true">/</span>
           <a href={`/catalog/${productCategory.slug}/`}>{productCategory.name}</a>
+          {productBrand && <><span aria-hidden="true">/</span><span>{productBrand.name}</span></>}
+          {productCollection && <><span aria-hidden="true">/</span><span>{productCollection.name}</span></>}
         </div>
 
         <div className="public-layout__container product-page__intro">
@@ -98,7 +103,7 @@ export function ProductPage({ categorySlug, productSlug }: ProductPageProps) {
           </div>
 
           <article className="product-page__summary">
-            <span className="home-page__eyebrow">{productCategory.name}</span>
+            <span className="home-page__eyebrow">{[productCategory.name, productBrand?.name, productCollection?.name].filter(Boolean).join(' · ')}</span>
             <h1>{product.name}</h1>
             <p className="product-page__lead">{product.shortDescription}</p>
             {product.stock && <p className="product-page__stock">{product.stock}</p>}

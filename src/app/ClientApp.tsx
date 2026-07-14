@@ -10,15 +10,17 @@ import { matchRoute } from '../router';
 import { ProductPage } from '../views/ProductPage';
 import { SeoTextPage } from '../views/SeoTextPage';
 import { AppStateProvider } from '../state/AppStateContext';
+import type { AdminState } from '../state/adminStore';
 import { NotFoundPage } from '../views/NotFoundPage';
 
 const isAgentationEnabled = process.env.NODE_ENV === 'development';
 
 interface ClientAppProps {
   initialPathname: string;
+  initialState: AdminState;
 }
 
-export function ClientApp({ initialPathname }: ClientAppProps) {
+export function ClientApp({ initialPathname, initialState }: ClientAppProps) {
   const [pathname] = useState(initialPathname);
 
   const route = matchRoute(pathname);
@@ -36,7 +38,7 @@ export function ClientApp({ initialPathname }: ClientAppProps) {
   }
 
   return (
-    <AppStateProvider>
+    <AppStateProvider initialState={initialState}>
       {page}
       {isAgentationEnabled ? <AgentationMount /> : null}
     </AppStateProvider>

@@ -2,13 +2,15 @@ import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { ProductCard } from '../components/ProductCard';
 import type { AdminState } from '../state/adminStore';
 import { useAppState } from '../state/AppStateContext';
-import type { Badge, Category, ContactSettings, HomePageSettings, Product } from '../types';
+import type { Badge, Brand, Category, Collection, ContactSettings, HomePageSettings, Product } from '../types';
 
-type Tab = 'products' | 'categories' | 'badges' | 'contacts' | 'home';
+type Tab = 'products' | 'categories' | 'brands' | 'collections' | 'badges' | 'contacts' | 'home';
 
 const tabs: Array<{ id: Tab; label: string }> = [
   { id: 'products', label: 'Товары' },
   { id: 'categories', label: 'Категории' },
+  { id: 'brands', label: 'Бренды' },
+  { id: 'collections', label: 'Коллекции' },
   { id: 'badges', label: 'Бейджи' },
   { id: 'contacts', label: 'Контакты' },
   { id: 'home', label: 'Главная' },
@@ -213,6 +215,8 @@ function ProductsTab({ state, setState }: { state: AdminState; setState: (state:
       name: 'Новая позиция',
       slug: slugify(id),
       categoryId: state.categories[0]?.id ?? 'laminate',
+      brandId: state.brands.find((brand) => brand.categoryId === state.categories[0]?.id)?.id,
+      collectionId: state.collections.find((collection) => collection.brandId === state.brands.find((brand) => brand.categoryId === state.categories[0]?.id)?.id)?.id,
       shortDescription: 'Краткое описание товара',
       description: 'Подробное описание позиции для карточки товара.',
       retailPrice: 0,
@@ -267,8 +271,28 @@ function ProductsTab({ state, setState }: { state: AdminState; setState: (state:
           <span className="admin-help">Slug создается автоматически: {product.slug}</span>
         </Field>
         <Field label="Категория">
-          <select value={product.categoryId} onChange={(event) => patchProduct({ categoryId: event.target.value })}>
+          <select value={product.categoryId} onChange={(event) => {
+            const categoryId = event.target.value;
+            const brandId = state.brands.find((brand) => brand.categoryId === categoryId)?.id;
+            const collectionId = state.collections.find((collection) => collection.brandId === brandId)?.id;
+            patchProduct({ categoryId, brandId, collectionId });
+          }}>
             {state.categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+          </select>
+        </Field>
+        <Field label="Бренд">
+          <select value={product.brandId ?? ''} onChange={(event) => {
+            const brandId = event.target.value || undefined;
+            patchProduct({ brandId, collectionId: state.collections.find((collection) => collection.brandId === brandId)?.id });
+          }}>
+            <option value="">Не выбран</option>
+            {state.brands.filter((brand) => brand.categoryId === product.categoryId).map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}
+          </select>
+        </Field>
+        <Field label="Коллекция">
+          <select value={product.collectionId ?? ''} onChange={(event) => patchProduct({ collectionId: event.target.value || undefined })}>
+            <option value="">Не выбрана</option>
+            {state.collections.filter((collection) => collection.brandId === product.brandId).map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}
           </select>
         </Field>
         <Field label="Розничная цена">
@@ -381,10 +405,15 @@ function CategoriesTab({ state, setState }: { state: AdminState; setState: (stat
 
   function removeCategory(id: string) {
     const fallback = state.categories.find((category) => category.id !== id)?.id;
+    const removedBrandIds = state.brands.filter((brand) => brand.categoryId === id).map((brand) => brand.id);
+    const fallbackBrand = state.brands.find((brand) => brand.categoryId === fallback)?.id;
+    const fallbackCollection = state.collections.find((collection) => collection.brandId === fallbackBrand)?.id;
     setState({
       ...state,
       categories: state.categories.filter((category) => category.id !== id),
-      products: state.products.map((product) => (product.categoryId === id && fallback ? { ...product, categoryId: fallback } : product)),
+      brands: state.brands.filter((brand) => brand.categoryId !== id),
+      collections: state.collections.filter((collection) => !removedBrandIds.includes(collection.brandId)),
+      products: state.products.map((product) => (product.categoryId === id && fallback ? { ...product, categoryId: fallback, brandId: fallbackBrand, collectionId: fallbackCollection } : product)),
     });
   }
 
@@ -417,6 +446,102 @@ function CategoriesTab({ state, setState }: { state: AdminState; setState: (stat
       ))}
     </section>
   );
+}
+
+function BrandsTab({ state, setState }: { state: AdminState; setState: (state: AdminState) => void }) {
+  const [uploadMessages, setUploadMessages] = useState<Record<string, string>>({});
+
+  function patchBrand(id: string, patch: Partial<Brand>) {
+    setState({ ...state, brands: state.brands.map((brand) => (brand.id === id ? { ...brand, ...patch } : brand)) });
+  }
+
+  async function uploadBrandIcon(brand: Brand, file?: File) {
+    if (!file) return;
+    setUploadMessages((messages) => ({ ...messages, [brand.id]: 'Загружаем иконку...' }));
+    try {
+      const icon = await uploadAdminImage(file);
+      patchBrand(brand.id, { icon });
+      setUploadMessages((messages) => ({ ...messages, [brand.id]: 'Иконка загружена' }));
+    } catch (error) {
+      setUploadMessages((messages) => ({ ...messages, [brand.id]: error instanceof Error ? error.message : 'Не удалось загрузить иконку' }));
+    }
+  }
+
+  function addBrand() {
+    const id = `brand-${Date.now()}`;
+    setState({ ...state, brands: [...state.brands, { id, categoryId: state.categories[0]?.id ?? '', name: 'Новый бренд', slug: slugify(id), isPublished: false, sortOrder: state.brands.length * 10 + 10 }] });
+  }
+
+  function removeBrand(id: string) {
+    const brand = state.brands.find((item) => item.id === id);
+    if (!brand) return;
+    const fallback = state.brands.find((item) => item.id !== id && item.categoryId === brand.categoryId)?.id;
+    const fallbackCollection = state.collections.find((collection) => collection.brandId === fallback)?.id;
+    setState({ ...state, brands: state.brands.filter((item) => item.id !== id), collections: state.collections.filter((collection) => collection.brandId !== id), products: state.products.map((product) => product.brandId === id ? { ...product, brandId: fallback, collectionId: fallbackCollection } : product) });
+  }
+
+  return <section className="admin-stack"><div className="admin-inline-actions"><button className="admin-button admin-button--primary" onClick={addBrand} type="button">Добавить бренд</button></div>{state.brands.map((brand) => <article className="admin-card admin-row-editor admin-row-editor--hierarchy" key={brand.id}>
+    <Field label="Название"><input value={brand.name} onChange={(event) => patchBrand(brand.id, { name: event.target.value, slug: slugify(event.target.value) })} /><span className="admin-help">Slug создается автоматически: {brand.slug}</span></Field>
+    <Field label="Категория"><select value={brand.categoryId} onChange={(event) => patchBrand(brand.id, { categoryId: event.target.value })}>{state.categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></Field>
+    <Field label="Иконка">
+      <div className="admin-image-picker admin-image-picker--icon">
+        {brand.icon && <img alt="" src={brand.icon} />}
+        <label className="admin-button admin-upload-button">Выбрать с устройства<input type="file" accept="image/*" onChange={(event) => void uploadBrandIcon(brand, event.target.files?.[0])} /></label>
+        <input value={brand.icon ?? ''} placeholder="Или вставьте URL иконки" onChange={(event) => patchBrand(brand.id, { icon: event.target.value })} />
+        {uploadMessages[brand.id] && <span className="admin-help">{uploadMessages[brand.id]}</span>}
+      </div>
+    </Field>
+    <Field label="Порядок"><input type="number" value={brand.sortOrder} onChange={(event) => patchBrand(brand.id, { sortOrder: asNumber(event.target.value) })} /></Field>
+    <Field label="Опубликован"><input type="checkbox" checked={brand.isPublished} onChange={(event) => patchBrand(brand.id, { isPublished: event.target.checked })} /></Field>
+    <button className="admin-button" onClick={() => removeBrand(brand.id)} type="button">Удалить</button>
+  </article>)}</section>;
+}
+
+function CollectionsTab({ state, setState }: { state: AdminState; setState: (state: AdminState) => void }) {
+  const [uploadMessages, setUploadMessages] = useState<Record<string, string>>({});
+
+  function patchCollection(id: string, patch: Partial<Collection>) {
+    setState({ ...state, collections: state.collections.map((collection) => (collection.id === id ? { ...collection, ...patch } : collection)) });
+  }
+
+  async function uploadCollectionIcon(collection: Collection, file?: File) {
+    if (!file) return;
+    setUploadMessages((messages) => ({ ...messages, [collection.id]: 'Загружаем иконку...' }));
+    try {
+      const icon = await uploadAdminImage(file);
+      patchCollection(collection.id, { icon });
+      setUploadMessages((messages) => ({ ...messages, [collection.id]: 'Иконка загружена' }));
+    } catch (error) {
+      setUploadMessages((messages) => ({ ...messages, [collection.id]: error instanceof Error ? error.message : 'Не удалось загрузить иконку' }));
+    }
+  }
+
+  function addCollection() {
+    const id = `collection-${Date.now()}`;
+    setState({ ...state, collections: [...state.collections, { id, brandId: state.brands[0]?.id ?? '', name: 'Новая коллекция', slug: slugify(id), isPublished: false, sortOrder: state.collections.length * 10 + 10 }] });
+  }
+
+  function removeCollection(id: string) {
+    const collection = state.collections.find((item) => item.id === id);
+    const fallback = state.collections.find((item) => item.id !== id && item.brandId === collection?.brandId)?.id;
+    setState({ ...state, collections: state.collections.filter((item) => item.id !== id), products: state.products.map((product) => product.collectionId === id ? { ...product, collectionId: fallback } : product) });
+  }
+
+  return <section className="admin-stack"><div className="admin-inline-actions"><button className="admin-button admin-button--primary" onClick={addCollection} type="button">Добавить коллекцию</button></div>{state.collections.map((collection) => <article className="admin-card admin-row-editor admin-row-editor--hierarchy" key={collection.id}>
+    <Field label="Название"><input value={collection.name} onChange={(event) => patchCollection(collection.id, { name: event.target.value, slug: slugify(event.target.value) })} /><span className="admin-help">Slug создается автоматически: {collection.slug}</span></Field>
+    <Field label="Бренд"><select value={collection.brandId} onChange={(event) => patchCollection(collection.id, { brandId: event.target.value })}>{state.brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}</select></Field>
+    <Field label="Иконка">
+      <div className="admin-image-picker admin-image-picker--icon">
+        {collection.icon && <img alt="" src={collection.icon} />}
+        <label className="admin-button admin-upload-button">Выбрать с устройства<input type="file" accept="image/*" onChange={(event) => void uploadCollectionIcon(collection, event.target.files?.[0])} /></label>
+        <input value={collection.icon ?? ''} placeholder="Или вставьте URL иконки" onChange={(event) => patchCollection(collection.id, { icon: event.target.value })} />
+        {uploadMessages[collection.id] && <span className="admin-help">{uploadMessages[collection.id]}</span>}
+      </div>
+    </Field>
+    <Field label="Порядок"><input type="number" value={collection.sortOrder} onChange={(event) => patchCollection(collection.id, { sortOrder: asNumber(event.target.value) })} /></Field>
+    <Field label="Опубликована"><input type="checkbox" checked={collection.isPublished} onChange={(event) => patchCollection(collection.id, { isPublished: event.target.checked })} /></Field>
+    <button className="admin-button" onClick={() => removeCollection(collection.id)} type="button">Удалить</button>
+  </article>)}</section>;
 }
 
 function BadgesTab({ state, setState }: { state: AdminState; setState: (state: AdminState) => void }) {
@@ -585,6 +710,8 @@ export function AdminPage() {
 
       {activeTab === 'products' && <ProductsTab state={state} setState={setState} />}
       {activeTab === 'categories' && <CategoriesTab state={state} setState={setState} />}
+      {activeTab === 'brands' && <BrandsTab state={state} setState={setState} />}
+      {activeTab === 'collections' && <CollectionsTab state={state} setState={setState} />}
       {activeTab === 'badges' && <BadgesTab state={state} setState={setState} />}
       {activeTab === 'contacts' && <ContactsTab contacts={state.contacts} onChange={(patch) => setState({ ...state, contacts: { ...state.contacts, ...patch } })} />}
       {activeTab === 'home' && <HomeTab home={state.home} products={state.products} onChange={(patch) => setState({ ...state, home: { ...state.home, ...patch } })} />}
